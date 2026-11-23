@@ -86,6 +86,11 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(PaymentVerified::class, fn (PaymentVerified $e) => app(Ledger::class)->syncPayment($e->payment));
         Event::listen(PaymentReversed::class, fn (PaymentReversed $e) => app(Ledger::class)->syncPayment($e->payment));
 
+        // Production dengan APP_URL https → semua URL (link email, signed URL, aset) selalu https.
+        if ($this->app->isProduction() && str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         Route::pattern('locale', Locales::pattern());
 
         // Default {locale} untuk semua URL (di-override per request oleh middleware SetLocale),
@@ -112,6 +117,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perMinute(6)->by('portal-login:'.$request->ip()),
             Limit::perMinute(4)->by('portal-login-email:'.strtolower((string) $request->input('email'))),
         ]);
+        // Login tim: per IP & per email (di samping kunci email+IP di AuthController).
+        // Banjir request login dari satu IP (semua percobaan dihitung). Batas per email yang
+        // hanya menghitung percobaan gagal ada di Admin\AuthController.
+        RateLimiter::for('admin-login', fn (Request $request) => Limit::perMinute(20)->by('admin-login-ip:'.$request->ip()));
         RateLimiter::for('portal-actions', fn (Request $request) => Limit::perMinute(30)->by('portal-act:'.($request->user('client')?->id ?? $request->ip())));
 
         RateLimiter::for('uploads', fn (Request $request) => Limit::perMinute(60)->by('upload:'.($request->user()?->id ?? $request->ip())));

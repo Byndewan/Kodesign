@@ -144,11 +144,11 @@ class ProjectController extends Controller
             ],
             'google' => ['connected' => $google->connected()],
             // Keuangan project: invoice/termin & penawaran.
-            'invoices' => Invoice::query()->where('client_project_id', $project->id)->with('project')
+            'invoices' => ! $request->user('web')->canManageFinance() ? [] : Invoice::query()->where('client_project_id', $project->id)->with('project')
                 ->withCount(['payments as pending_payments_count' => fn ($q) => $q->where('status', 'pending')])
                 ->orderBy('due_date')->orderBy('id')->get()
                 ->map(fn (Invoice $i) => PresentBilling::invoice($i, full: false))->all(),
-            'quotes' => Quote::query()->where('client_project_id', $project->id)->latest('id')->get()
+            'quotes' => ! $request->user('web')->canManageFinance() ? [] : Quote::query()->where('client_project_id', $project->id)->latest('id')->get()
                 ->map(fn (Quote $q) => PresentBilling::quote($q, full: false))->all(),
             'billing' => [
                 'ppnEnabled' => app(BillingSettings::class)->ppnEnabled(),

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin')->name('admin.')->middleware('admin.locale')->group(function () {
     Route::middleware('guest')->group(function () {
         Route::get('login', [Admin\AuthController::class, 'create'])->name('login');
-        Route::post('login', [Admin\AuthController::class, 'store'])->name('login.store');
+        Route::post('login', [Admin\AuthController::class, 'store'])->middleware('throttle:admin-login')->name('login.store');
     });
 
     Route::post('logout', [Admin\AuthController::class, 'destroy'])->middleware('auth:web')->name('logout');

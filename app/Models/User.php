@@ -24,6 +24,18 @@ class User extends Authenticatable
     ];
 
     /** ID di presence channel — diberi prefix agar tidak bentrok dengan ID pengunjung ("v-…"). */
+    /** Founder: akses penuh (bagi hasil, kelola tim). */
+    public function isFounder(): bool
+    {
+        return $this->role === 'founder';
+    }
+
+    /** Founder & admin: penawaran, invoice, pembayaran, pembukuan, pajak. */
+    public function canManageFinance(): bool
+    {
+        return in_array($this->role, ['founder', 'admin'], true);
+    }
+
     public function getAuthIdentifierForBroadcasting(): string
     {
         return 'admin-'.$this->getKey();

@@ -24,7 +24,8 @@ class SafeUrl implements ValidationRule
             return true;
         }
 
-        if (str_starts_with($url, '/') && ! str_starts_with($url, '//')) {
+        // Path relatif. "//host" dan "/\host" ditolak: browser memperlakukannya sebagai URL ke domain lain.
+        if (str_starts_with($url, '/') && ! str_starts_with($url, '//') && ! str_starts_with($url, '/\\')) {
             return true;
         }
 

@@ -13,7 +13,8 @@ const csrf = document.querySelector('meta[name="csrf-token"]')?.content ?? '';
 const user = computed(() => page.props.auth?.user);
 const counts = computed(() => page.props.counts ?? {});
 
-const groups = computed(() => [
+const can = computed(() => page.props.can ?? {});
+const allGroups = computed(() => [
     { items: [{ label: 'Dashboard', icon: 'dashboard', href: route('app.dashboard'), active: 'app.dashboard' }] },
     {
         heading: 'Penjualan',
@@ -31,6 +32,7 @@ const groups = computed(() => [
     },
     {
         heading: 'Keuangan',
+        show: can.value.finance,
         items: [
             { label: 'Penawaran', icon: 'file-text', href: route('app.quotes.index'), active: 'app.quotes.*' },
             { label: 'Invoice', icon: 'receipt', href: route('app.invoices.index'), active: 'app.invoices.*' },
@@ -40,13 +42,14 @@ const groups = computed(() => [
     },
     {
         heading: 'Pembukuan',
+        show: can.value.finance,
         items: [
             { label: 'Ringkasan', icon: 'chart', href: route('app.accounting.dashboard'), active: 'app.accounting.dashboard' },
             { label: 'Pengeluaran', icon: 'credit-card', href: route('app.accounting.expenses.index'), active: 'app.accounting.expenses.*' },
             { label: 'Jurnal', icon: 'list', href: route('app.accounting.journals.index'), active: 'app.accounting.journals.*' },
             { label: 'Laporan', icon: 'file-text', href: route('app.accounting.reports'), active: ['app.accounting.reports', 'app.accounting.ledger'] },
             { label: 'PPh Final', icon: 'percent', href: route('app.accounting.tax'), active: 'app.accounting.tax' },
-            { label: 'Bagi hasil', icon: 'users', href: route('app.profit.index'), active: 'app.profit.*' },
+            { label: 'Bagi hasil', icon: 'users', href: route('app.profit.index'), active: 'app.profit.*', show: can.value.founder },
             { label: 'Bagan akun', icon: 'layers', href: route('app.accounting.accounts.index'), active: 'app.accounting.accounts.*' },
         ],
     },
@@ -71,13 +74,19 @@ const groups = computed(() => [
     {
         heading: 'Pengaturan',
         items: [
-            { label: 'Tagihan & pajak', icon: 'percent', href: route('app.billing.edit'), active: 'app.billing.*' },
-            { label: 'Integrasi', icon: 'link', href: route('app.integrations.edit'), active: 'app.integrations.*' },
-            { label: 'Tim', icon: 'users', href: route('app.team.index'), active: 'app.team.*' },
+            { label: 'Tagihan & pajak', icon: 'percent', href: route('app.billing.edit'), active: 'app.billing.*', show: can.value.finance },
+            { label: 'Integrasi', icon: 'link', href: route('app.integrations.edit'), active: 'app.integrations.*', show: can.value.finance },
+            { label: 'Tim', icon: 'users', href: route('app.team.index'), active: 'app.team.*', show: can.value.founder },
             { label: 'Profil saya', icon: 'user', href: route('admin.profile.edit'), active: 'admin.profile.*' },
         ],
     },
 ]);
+
+// Menu disaring sesuai peran (server tetap menolak akses lewat middleware "role").
+const groups = computed(() => allGroups.value
+    .filter((g) => g.show !== false)
+    .map((g) => ({ ...g, items: g.items.filter((i) => i.show !== false) }))
+    .filter((g) => g.items.length));
 
 const isActive = (pattern) => pattern && [].concat(pattern).some((p) => route().current(p));
 const toggleTheme = () => window.toggleTheme?.();

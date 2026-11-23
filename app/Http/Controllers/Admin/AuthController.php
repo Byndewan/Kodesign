@@ -15,6 +15,8 @@ class AuthController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
 
+    private const MAX_ATTEMPTS_PER_EMAIL = 10;
+
     public function create(): View
     {
         return view('admin.auth.login');
@@ -27,21 +29,34 @@ class AuthController extends Controller
             'password' => ['required', 'string', 'max:255'],
         ]);
 
-        $key = 'admin-login:'.Str::lower($credentials['email']).'|'.$request->ip();
+        // Hanya percobaan GAGAL yang dihitung (login sukses tidak pernah terkunci):
+        //  - per email + IP: 5 gagal / menit;
+        //  - per email dari IP mana pun: 10 gagal / 15 menit (menahan tebak sandi terdistribusi).
+        $email = Str::lower($credentials['email']);
+        $limits = [
+            'admin-login:'.$email.'|'.$request->ip() => [self::MAX_ATTEMPTS, 60],
+            'admin-login-email:'.$email => [self::MAX_ATTEMPTS_PER_EMAIL, 15 * 60],
+        ];
 
-        if (RateLimiter::tooManyAttempts($key, self::MAX_ATTEMPTS)) {
-            throw ValidationException::withMessages([
-                'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
-            ]);
+        foreach ($limits as $key => [$max]) {
+            if (RateLimiter::tooManyAttempts($key, $max)) {
+                throw ValidationException::withMessages([
+                    'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
+                ]);
+            }
         }
 
         if (! Auth::attempt($credentials + ['is_active' => true], $request->boolean('remember'))) {
-            RateLimiter::hit($key, 60);
+            foreach ($limits as $key => [, $decay]) {
+                RateLimiter::hit($key, $decay);
+            }
 
             throw ValidationException::withMessages(['email' => __('auth.failed')]);
         }
 
-        RateLimiter::clear($key);
+        foreach (array_keys($limits) as $key) {
+            RateLimiter::clear($key);
+        }
         $request->session()->regenerate();
 
         return redirect()->intended(route('app.dashboard'));

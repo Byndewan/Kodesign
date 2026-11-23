@@ -37,7 +37,12 @@ class HandleInertiaRequests extends Middleware
             ],
             'auth' => fn () => $area === 'portal'
                 ? ['client' => $request->user('client')?->only(['id', 'name', 'email', 'company', 'locale'])]
-                : ['user' => $request->user()?->only(['id', 'name', 'email', 'role'])],
+                : ['user' => $request->user('web')?->only(['id', 'name', 'email', 'role'])],
+            // Hak akses per peran (menu & tombol); server tetap menegakkan lewat middleware "role".
+            'can' => fn () => $area === 'app' && $request->user('web') ? [
+                'finance' => $request->user('web')->canManageFinance(),
+                'founder' => $request->user('web')->isFounder(),
+            ] : null,
             // "id" unik per flash: reload parsial tidak menampilkan toast yang sama dua kali.
             'flash' => function () use ($request) {
                 $flash = ['success' => $request->session()->get('status'), 'error' => $request->session()->get('error')];

@@ -95,7 +95,8 @@ class PresentBilling
             'account' => $payment->relationLoaded('account') && $payment->account ? $payment->account->label() : null,
             'paid_at' => $payment->paid_at->toDateString(),
             'reference' => $payment->reference,
-            'notes' => $payment->notes,
+            // Catatan dari tim bersifat internal; klien hanya melihat catatannya sendiri.
+            'notes' => $forClient && $payment->submitted_by_type !== 'client' ? null : $payment->notes,
             'status' => Present::status($payment->status, $forClient ? 'payment_status' : null),
             'rejection_reason' => $payment->rejection_reason,
             'proof_url' => $payment->proofUrl(),

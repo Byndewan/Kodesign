@@ -39,7 +39,7 @@ class ClientController extends Controller
         ]);
     }
 
-    public function show(Client $client): Response
+    public function show(Request $request, Client $client): Response
     {
         $client->load(['projects' => fn ($q) => $q->withCount(['requests as open_requests_count' => fn ($q) => $q->whereNotIn('status', ['done', 'rejected'])])]);
 
@@ -47,9 +47,9 @@ class ClientController extends Controller
             'client' => Present::client($client),
             'projects' => $client->projects->map(fn (ClientProject $p) => Present::projectSummary($p))->all(),
             'activationUrl' => $client->isActivated() ? null : $client->activationUrl(),
-            'invoices' => Invoice::query()->where('client_id', $client->id)->with('project')->latest('id')->limit(100)->get()
+            'invoices' => ! $request->user('web')->canManageFinance() ? [] : Invoice::query()->where('client_id', $client->id)->with('project')->latest('id')->limit(100)->get()
                 ->map(fn (Invoice $i) => PresentBilling::invoice($i, full: false))->all(),
-            'billingStats' => PresentBilling::invoiceStats($client->id),
+            'billingStats' => $request->user('web')->canManageFinance() ? PresentBilling::invoiceStats($client->id) : null,
         ]);
     }
 

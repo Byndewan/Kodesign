@@ -306,6 +306,11 @@ class BillingService
         }
 
         DB::transaction(function () use ($invoice) {
+            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if ($locked->status !== InvoiceStatus::Draft) {
+                throw new BillingException('Invoice ini sudah diterbitkan.');
+            }
+
             $invoice->number = $this->numbers->next('invoice', (string) $this->settings->get('invoice_prefix'));
             $invoice->status = InvoiceStatus::Sent;
             $invoice->sent_at = now();
@@ -498,6 +503,15 @@ class BillingService
         }
 
         DB::transaction(function () use ($payment, $user, $withholding, $withholdingType, $invoice) {
+            $lockedInvoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            $lockedPayment = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($lockedPayment->status !== PaymentStatus::Pending || ! $lockedInvoice->status->isOutstanding()) {
+                throw new BillingException('Pembayaran ini sudah diproses oleh anggota tim lain. Muat ulang halaman.');
+            }
+            if ($payment->amount + $withholding > $lockedInvoice->balance()) {
+                throw new BillingException('Jumlah pembayaran melebihi sisa tagihan ('.Money::format($lockedInvoice->balance()).').');
+            }
+
             $payment->forceFill([
                 'withholding_amount' => $withholding,
                 'withholding_type' => $withholdingType === 'pph_final' ? 'pph_final' : 'pph23',

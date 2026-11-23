@@ -72,6 +72,7 @@ const destroy = () => {
                 <p v-if="!projects.length" class="admin-card p-6 text-center text-sm text-fg-muted">Belum ada project.</p>
             </div>
 
+            <template v-if="billingStats">
             <div class="mt-8 mb-3 flex items-center justify-between gap-3">
                 <h2 class="font-semibold">Tagihan</h2>
                 <div class="flex gap-2">
@@ -97,6 +98,7 @@ const destroy = () => {
                 </Link>
                 <p v-if="!invoices.length" class="p-6 text-center text-sm text-fg-muted">Belum ada invoice.</p>
             </div>
+            </template>
         </section>
 
         <form class="admin-card h-fit space-y-4 p-5" @submit.prevent="save">

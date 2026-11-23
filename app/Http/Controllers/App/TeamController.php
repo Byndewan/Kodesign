@@ -54,8 +54,14 @@ class TeamController extends Controller
             'is_active' => ['boolean'],
         ]);
 
-        if ($user->id === $request->user()->id && ! ($data['is_active'] ?? true)) {
+        if ($user->id === $request->user('web')->id && ! ($data['is_active'] ?? true)) {
             return back()->with('error', 'Kamu tidak bisa menonaktifkan akunmu sendiri.');
+        }
+
+        // Selalu sisakan minimal satu founder aktif (yang bisa mengelola tim & bagi hasil).
+        $losesFounder = $user->isFounder() && ($data['role'] !== 'founder' || ! ($data['is_active'] ?? true));
+        if ($losesFounder && ! User::query()->where('role', 'founder')->where('is_active', true)->whereKeyNot($user->id)->exists()) {
+            return back()->with('error', 'Harus ada minimal satu founder aktif.');
         }
 
         $user->update($data);

@@ -120,7 +120,7 @@ Jika server Reverb mati, situs **tetap berjalan normal**: menyimpan konten dan m
 | **Portal klien** | Klien membuat password dari link undangan (berlaku 7 hari), login dengan "Ingat saya", lalu melihat progress, tahapan, kabar, file, dan riwayat. Klien juga bisa mengajukan permintaan, mengunggah file, dan menyetujui tahapan. Bahasa portal & email mengikuti pilihan klien (ID/EN). Nilai kontrak tidak pernah tampil di portal. |
 | **Email** | Klien: undangan, kabar baru, status berubah, tahapan perlu persetujuan, permintaan dibalas/selesai. Tim: permintaan, komentar, dan persetujuan dari klien. Semua email lewat queue. |
 | **Realtime** | Perubahan di back-office langsung tampil di portal klien yang sedang terbuka, dan sebaliknya, tanpa reload. |
-| **Tim** | *Pengaturan → Tim*: tambah founder/admin/staf, nonaktifkan akses tanpa menghapus riwayat. |
+| **Tim** | *Pengaturan → Tim*: tambah founder/admin/staf, nonaktifkan akses tanpa menghapus riwayat. Hak akses per peran (dicek di server, menu menyesuaikan): **Founder** — semua, termasuk bagi hasil & kelola tim. **Admin** — semua kecuali bagi hasil & kelola tim (termasuk keuangan, pembukuan, pengaturan tagihan & integrasi). **Staf** — CRM, project, ulasan klien, CMS & live chat; tanpa data keuangan (invoice/penawaran di project & klien juga disembunyikan). Selalu tersisa minimal satu founder aktif. |
 
 ### Penawaran, invoice & pembayaran
 
@@ -183,7 +183,7 @@ Izin yang diminta hanya `drive.file`, jadi aplikasi hanya bisa mengakses file ya
 php artisan test
 ```
 
-Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status dibaca, email offline + cooldown, otorisasi WebSocket), broadcast perubahan konten, render semua section × variant × latar × bahasa, filter project, form kontak (validasi, honeypot, rate limit), keamanan (XSS, URL berbahaya, path upload), CRUD admin, page builder (tambah/edit/duplikat/urutkan/preview), pengaturan, upload, dan pembersihan file. Sistem bisnis: lead otomatis, kanban, deal & undangan, aktivasi & login klien, reset password, isolasi antar klien, progress & persetujuan, permintaan, file privat, email dalam bahasa klien, publikasi ke portfolio, nonaktif tim, dan sinkron Google Sheets (OAuth terenkripsi, pembuatan ulang sheet, akses dicabut).
+Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status dibaca, email offline + cooldown, otorisasi WebSocket), broadcast perubahan konten, render semua section × variant × latar × bahasa, filter project, form kontak (validasi, honeypot, rate limit), keamanan (XSS, URL berbahaya, path upload), CRUD admin, page builder (tambah/edit/duplikat/urutkan/preview), pengaturan, upload, dan pembersihan file. Sistem bisnis: lead otomatis, kanban, deal & undangan, aktivasi & login klien, reset password, isolasi antar klien, progress & persetujuan, permintaan, file privat, email dalam bahasa klien, publikasi ke portfolio, nonaktif tim, dan sinkron Google Sheets (OAuth terenkripsi, pembuatan ulang sheet, akses dicabut). Keamanan (`SecurityTest`): hak akses per peran, founder terakhir, kebocoran data internal ke portal, channel realtime untuk akun nonaktif, URL berbahaya, header keamanan, dan pembatasan login.
 
 ---
 
@@ -204,3 +204,20 @@ Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status
 - Cron (wajib): membersihkan upload tak terpakai tiap minggu; setiap pagi menerbitkan invoice berulang, menandai penawaran kedaluwarsa, serta mengirim pengingat invoice & ulasan:
   `* * * * * cd /path/ke/app && php artisan schedule:run >> /dev/null 2>&1`
 - Email notifikasi form kontak: isi `MAIL_*` di `.env` dan email tujuan di *Admin → Pengaturan → Kontak*. Jika email gagal, pesan tetap tersimpan di *Pesan Masuk*.
+
+### Keamanan production (checklist)
+
+- **Update dependensi Symfony** setelah PHP ≥ 8.4.1 terpasang: `composer update "symfony/*" -W` lalu `composer audit` harus bersih. (Di lokal tertahan karena PHP 8.4.0; ada advisory termasuk ReDoS di `symfony/http-foundation`.)
+- `APP_DEBUG=false` (wajib — kalau `true`, halaman error menampilkan kode sumber, query, dan detail konfigurasi ke siapa pun), `APP_ENV=production`, `APP_URL=https://…`. Dengan `APP_URL` https, semua link dipaksa https dan cookie sesi otomatis `Secure` (bisa diatur manual lewat `SESSION_SECURE_COOKIE`). HSTS dikirim otomatis di production lewat HTTPS.
+- Bila ada proxy di depan aplikasi (Cloudflare, load balancer, Nginx di server lain), isi `TRUSTED_PROXIES` agar IP pengunjung (untuk rate limit) & deteksi https benar. Nginx di server yang sama: biarkan kosong.
+- Hanya host dari `APP_URL` (dan subdomainnya) yang diterima (anti host-header injection, mis. link reset password palsu). Arahkan `www.` ke domain utama dengan redirect 301 di Nginx.
+- Nginx — jangan pernah menjalankan PHP dari folder upload, dan blok file tersembunyi:
+  ```nginx
+  location ^~ /uploads/ { location ~ \.php$ { deny all; } add_header X-Content-Type-Options nosniff always; try_files $uri =404; }
+  location ~ /\.(?!well-known) { deny all; }
+  ```
+  File privat (lampiran project, bukti transfer, nota) disimpan di `storage/app/private` dan hanya bisa diakses lewat link bertanda tangan.
+- Header keamanan (CSP dasar, anti-clickjacking, nosniff, Referrer-Policy, Permissions-Policy) dikirim oleh aplikasi; tidak perlu diduplikasi di Nginx.
+- Login back-office: maks. 5 gagal/menit per email+IP dan 10 gagal/15 menit per email dari IP mana pun (login sukses tidak terhitung), plus batas 20 request/menit per IP.
+- Inertia SSR tidak dipakai (back-office & portal tidak perlu SEO; situs publik sudah dirender server lewat Blade). Jangan set `INERTIA_SSR_ENABLED=true` tanpa menjalankan server SSR.
+- Ganti password akun seeder (`ADMIN_PASSWORD`) dan nonaktifkan akun anggota yang keluar lewat *Pengaturan → Tim* — sesi & koneksi realtime-nya langsung ditolak.

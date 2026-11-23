@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
@@ -37,9 +37,9 @@ const tabs = [
     { key: 'requests', label: 'Permintaan', icon: 'message' },
     { key: 'files', label: 'File', icon: 'file' },
     { key: 'updates', label: 'Kabar ke klien', icon: 'send' },
-    { key: 'finance', label: 'Keuangan', icon: 'receipt' },
     { key: 'activity', label: 'Riwayat', icon: 'clock' },
 ];
+if (usePage().props.can?.finance) tabs.splice(tabs.length - 1, 0, { key: 'finance', label: 'Keuangan', icon: 'receipt' });
 const active = ref(tabs.some((t) => t.key === props.tab) ? props.tab : 'overview');
 watch(active, (value) => {
     const url = new URL(window.location.href);

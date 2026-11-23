@@ -32,7 +32,8 @@ class ProjectController extends Controller
 
         $project->load([
             'milestones.tasks',
-            'requests' => fn ($q) => $q->with(['author', 'comments.author', 'files.uploader']),
+            // Lampiran permintaan yang disembunyikan tim tidak boleh ikut tampil di portal.
+            'requests' => fn ($q) => $q->with(['author', 'comments.author', 'files' => fn ($f) => $f->where('visible_to_client', true)->with('uploader')]),
             'files' => fn ($q) => $q->where('visible_to_client', true)->whereNull('project_request_id')->with('uploader'),
             'updates' => fn ($q) => $q->where('visible_to_client', true)->with('user'),
         ]);

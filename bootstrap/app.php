@@ -2,9 +2,11 @@
 
 use App\Http\Middleware\AdminLocale;
 use App\Http\Middleware\BroadcastAdminChanges;
+use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PortalLocale;
+use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
 use App\Services\Billing\BillingException;
 use App\Support\Locales;
@@ -30,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'inertia' => HandleInertiaRequests::class,
             'portal.locale' => PortalLocale::class,
             'active' => EnsureUserIsActive::class,
+            'role' => EnsureUserHasRole::class,
         ]);
 
         // Halaman login tujuan tergantung area (portal klien vs panel tim).
@@ -41,6 +44,19 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // API chat pengunjung diautentikasi dengan token di header, bukan cookie sesi.
         $middleware->validateCsrfTokens(except: ['chat/*', 'realtime/auth']);
+
+        // Hanya terima Host dari APP_URL (cegah host header poisoning pada link reset password,
+        // undangan, dll.). Otomatis tidak aktif di lingkungan lokal & saat testing.
+        $middleware->trustHosts();
+
+        // Header keamanan untuk semua halaman.
+        $middleware->web(append: [SecurityHeaders::class]);
+
+        // Di belakang reverse proxy / Cloudflare: isi TRUSTED_PROXIES (mis. "*" atau daftar IP)
+        // agar HTTPS & IP pengunjung terbaca benar (signed URL, rate limit, link email).
+        if ($proxies = env('TRUSTED_PROXIES')) {
+            $middleware->trustProxies(at: $proxies === '*' ? '*' : array_map('trim', explode(',', $proxies)));
+        }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // Aturan bisnis tagihan yang dilanggar → kembali dengan pesan (toast), bukan halaman error.

@@ -59,117 +59,130 @@ Route::prefix('app')->name('app.')->middleware(['admin.locale', 'auth:web', 'act
     Route::patch('files/{file}', [Back\FileController::class, 'update'])->name('files.update');
     Route::delete('files/{file}', [Back\FileController::class, 'destroy'])->name('files.destroy');
 
-    // Keuangan: penawaran, invoice, pembayaran
-    Route::get('quotes', [Back\QuoteController::class, 'index'])->name('quotes.index');
-    Route::get('quotes/create', [Back\QuoteController::class, 'create'])->name('quotes.create');
-    Route::post('quotes', [Back\QuoteController::class, 'store'])->name('quotes.store');
-    Route::get('quotes/{quote}', [Back\QuoteController::class, 'show'])->name('quotes.show');
-    Route::get('quotes/{quote}/edit', [Back\QuoteController::class, 'edit'])->name('quotes.edit');
-    Route::put('quotes/{quote}', [Back\QuoteController::class, 'update'])->name('quotes.update');
-    Route::delete('quotes/{quote}', [Back\QuoteController::class, 'destroy'])->name('quotes.destroy');
-    Route::post('quotes/{quote}/send', [Back\QuoteController::class, 'send'])->name('quotes.send');
-    Route::post('quotes/{quote}/respond', [Back\QuoteController::class, 'respond'])->name('quotes.respond');
-    Route::post('quotes/{quote}/duplicate', [Back\QuoteController::class, 'duplicate'])->name('quotes.duplicate');
-    Route::post('quotes/{quote}/invoice', [Back\InvoiceController::class, 'fromQuote'])->name('quotes.invoice');
-    Route::get('quotes/{quote}/pdf', [Back\QuoteController::class, 'pdf'])->name('quotes.pdf');
+    // Hanya founder & admin: data keuangan
+    Route::middleware('role:founder,admin')->group(function () {
+        // Keuangan: penawaran, invoice, pembayaran
+        Route::get('quotes', [Back\QuoteController::class, 'index'])->name('quotes.index');
+        Route::get('quotes/create', [Back\QuoteController::class, 'create'])->name('quotes.create');
+        Route::post('quotes', [Back\QuoteController::class, 'store'])->name('quotes.store');
+        Route::get('quotes/{quote}', [Back\QuoteController::class, 'show'])->name('quotes.show');
+        Route::get('quotes/{quote}/edit', [Back\QuoteController::class, 'edit'])->name('quotes.edit');
+        Route::put('quotes/{quote}', [Back\QuoteController::class, 'update'])->name('quotes.update');
+        Route::delete('quotes/{quote}', [Back\QuoteController::class, 'destroy'])->name('quotes.destroy');
+        Route::post('quotes/{quote}/send', [Back\QuoteController::class, 'send'])->name('quotes.send');
+        Route::post('quotes/{quote}/respond', [Back\QuoteController::class, 'respond'])->name('quotes.respond');
+        Route::post('quotes/{quote}/duplicate', [Back\QuoteController::class, 'duplicate'])->name('quotes.duplicate');
+        Route::post('quotes/{quote}/invoice', [Back\InvoiceController::class, 'fromQuote'])->name('quotes.invoice');
+        Route::get('quotes/{quote}/pdf', [Back\QuoteController::class, 'pdf'])->name('quotes.pdf');
 
-    Route::get('invoices', [Back\InvoiceController::class, 'index'])->name('invoices.index');
-    Route::get('invoices/create', [Back\InvoiceController::class, 'create'])->name('invoices.create');
-    Route::post('invoices', [Back\InvoiceController::class, 'store'])->name('invoices.store');
-    Route::get('invoices/{invoice}', [Back\InvoiceController::class, 'show'])->name('invoices.show');
-    Route::get('invoices/{invoice}/edit', [Back\InvoiceController::class, 'edit'])->name('invoices.edit');
-    Route::put('invoices/{invoice}', [Back\InvoiceController::class, 'update'])->name('invoices.update');
-    Route::delete('invoices/{invoice}', [Back\InvoiceController::class, 'destroy'])->name('invoices.destroy');
-    Route::post('invoices/{invoice}/issue', [Back\InvoiceController::class, 'issue'])->name('invoices.issue');
-    Route::post('invoices/{invoice}/remind', [Back\InvoiceController::class, 'remind'])->name('invoices.remind');
-    Route::post('invoices/{invoice}/void', [Back\InvoiceController::class, 'void'])->name('invoices.void');
-    Route::post('invoices/{invoice}/duplicate', [Back\InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
-    Route::get('invoices/{invoice}/pdf', [Back\InvoiceController::class, 'pdf'])->name('invoices.pdf');
-    Route::post('invoices/{invoice}/payments', [Back\PaymentController::class, 'store'])->middleware('throttle:uploads')->name('invoices.payments.store');
-    Route::post('projects/{project}/installments', [Back\InvoiceController::class, 'installments'])->name('projects.installments');
+        Route::get('invoices', [Back\InvoiceController::class, 'index'])->name('invoices.index');
+        Route::get('invoices/create', [Back\InvoiceController::class, 'create'])->name('invoices.create');
+        Route::post('invoices', [Back\InvoiceController::class, 'store'])->name('invoices.store');
+        Route::get('invoices/{invoice}', [Back\InvoiceController::class, 'show'])->name('invoices.show');
+        Route::get('invoices/{invoice}/edit', [Back\InvoiceController::class, 'edit'])->name('invoices.edit');
+        Route::put('invoices/{invoice}', [Back\InvoiceController::class, 'update'])->name('invoices.update');
+        Route::delete('invoices/{invoice}', [Back\InvoiceController::class, 'destroy'])->name('invoices.destroy');
+        Route::post('invoices/{invoice}/issue', [Back\InvoiceController::class, 'issue'])->name('invoices.issue');
+        Route::post('invoices/{invoice}/remind', [Back\InvoiceController::class, 'remind'])->name('invoices.remind');
+        Route::post('invoices/{invoice}/void', [Back\InvoiceController::class, 'void'])->name('invoices.void');
+        Route::post('invoices/{invoice}/duplicate', [Back\InvoiceController::class, 'duplicate'])->name('invoices.duplicate');
+        Route::get('invoices/{invoice}/pdf', [Back\InvoiceController::class, 'pdf'])->name('invoices.pdf');
+        Route::post('invoices/{invoice}/payments', [Back\PaymentController::class, 'store'])->middleware('throttle:uploads')->name('invoices.payments.store');
+        Route::post('projects/{project}/installments', [Back\InvoiceController::class, 'installments'])->name('projects.installments');
 
-    Route::get('payments', [Back\PaymentController::class, 'index'])->name('payments.index');
-    Route::post('payments/{payment}/verify', [Back\PaymentController::class, 'verify'])->name('payments.verify');
-    Route::post('payments/{payment}/reject', [Back\PaymentController::class, 'reject'])->name('payments.reject');
-    Route::post('payments/{payment}/reverse', [Back\PaymentController::class, 'reverse'])->name('payments.reverse');
-    Route::get('payments/{payment}/receipt', [Back\PaymentController::class, 'receipt'])->name('payments.receipt');
+        Route::get('payments', [Back\PaymentController::class, 'index'])->name('payments.index');
+        Route::post('payments/{payment}/verify', [Back\PaymentController::class, 'verify'])->name('payments.verify');
+        Route::post('payments/{payment}/reject', [Back\PaymentController::class, 'reject'])->name('payments.reject');
+        Route::post('payments/{payment}/reverse', [Back\PaymentController::class, 'reverse'])->name('payments.reverse');
+        Route::get('payments/{payment}/receipt', [Back\PaymentController::class, 'receipt'])->name('payments.receipt');
 
-    // Pembukuan
-    Route::prefix('accounting')->name('accounting.')->group(function () {
-        Route::get('/', [Back\AccountingController::class, 'dashboard'])->name('dashboard');
-        Route::get('reports', [Back\AccountingController::class, 'reports'])->name('reports');
-        Route::get('ledger', [Back\AccountingController::class, 'ledger'])->name('ledger');
-        Route::get('export', [Back\AccountingController::class, 'export'])->name('export');
+        // Pembukuan
+        Route::prefix('accounting')->name('accounting.')->group(function () {
+            Route::get('/', [Back\AccountingController::class, 'dashboard'])->name('dashboard');
+            Route::get('reports', [Back\AccountingController::class, 'reports'])->name('reports');
+            Route::get('ledger', [Back\AccountingController::class, 'ledger'])->name('ledger');
+            Route::get('export', [Back\AccountingController::class, 'export'])->name('export');
 
-        Route::get('expenses', [BookkeepingController::class, 'expenses'])->name('expenses.index');
-        Route::post('expenses', [BookkeepingController::class, 'saveExpense'])->middleware('throttle:uploads')->name('expenses.store');
-        // POST (bukan PUT) karena bisa membawa file nota.
-        Route::post('expenses/{expense}', [BookkeepingController::class, 'updateExpense'])->middleware('throttle:uploads')->name('expenses.update');
-        Route::delete('expenses/{expense}', [BookkeepingController::class, 'destroyExpense'])->name('expenses.destroy');
+            Route::get('expenses', [BookkeepingController::class, 'expenses'])->name('expenses.index');
+            Route::post('expenses', [BookkeepingController::class, 'saveExpense'])->middleware('throttle:uploads')->name('expenses.store');
+            // POST (bukan PUT) karena bisa membawa file nota.
+            Route::post('expenses/{expense}', [BookkeepingController::class, 'updateExpense'])->middleware('throttle:uploads')->name('expenses.update');
+            Route::delete('expenses/{expense}', [BookkeepingController::class, 'destroyExpense'])->name('expenses.destroy');
 
-        Route::get('journals', [BookkeepingController::class, 'journals'])->name('journals.index');
-        Route::post('journals', [BookkeepingController::class, 'storeJournal'])->name('journals.store');
-        Route::post('journals/{entry}/reverse', [BookkeepingController::class, 'reverseJournal'])->name('journals.reverse');
+            Route::get('journals', [BookkeepingController::class, 'journals'])->name('journals.index');
+            Route::post('journals', [BookkeepingController::class, 'storeJournal'])->name('journals.store');
+            Route::post('journals/{entry}/reverse', [BookkeepingController::class, 'reverseJournal'])->name('journals.reverse');
 
-        Route::get('accounts', [BookkeepingController::class, 'accounts'])->name('accounts.index');
-        Route::post('accounts', [BookkeepingController::class, 'storeAccount'])->name('accounts.store');
-        Route::put('accounts/{account}', [BookkeepingController::class, 'updateAccount'])->name('accounts.update');
-        Route::delete('accounts/{account}', [BookkeepingController::class, 'destroyAccount'])->name('accounts.destroy');
-        Route::put('lock', [BookkeepingController::class, 'lock'])->name('lock');
+            Route::get('accounts', [BookkeepingController::class, 'accounts'])->name('accounts.index');
+            Route::post('accounts', [BookkeepingController::class, 'storeAccount'])->name('accounts.store');
+            Route::put('accounts/{account}', [BookkeepingController::class, 'updateAccount'])->name('accounts.update');
+            Route::delete('accounts/{account}', [BookkeepingController::class, 'destroyAccount'])->name('accounts.destroy');
+            Route::put('lock', [BookkeepingController::class, 'lock'])->name('lock');
 
-        Route::get('tax', [BookkeepingController::class, 'tax'])->name('tax');
-        Route::put('tax/settings', [BookkeepingController::class, 'taxSettings'])->name('tax.settings');
-        Route::post('tax/accrue', [BookkeepingController::class, 'accrueTax'])->name('tax.accrue');
-        Route::post('tax/{period}/pay', [BookkeepingController::class, 'payTax'])->name('tax.pay');
-        Route::delete('tax/{period}/pay', [BookkeepingController::class, 'cancelTaxPayment'])->name('tax.unpay');
+            Route::get('tax', [BookkeepingController::class, 'tax'])->name('tax');
+            Route::put('tax/settings', [BookkeepingController::class, 'taxSettings'])->name('tax.settings');
+            Route::post('tax/accrue', [BookkeepingController::class, 'accrueTax'])->name('tax.accrue');
+            Route::post('tax/{period}/pay', [BookkeepingController::class, 'payTax'])->name('tax.pay');
+            Route::delete('tax/{period}/pay', [BookkeepingController::class, 'cancelTaxPayment'])->name('tax.unpay');
+        });
+
+        // Invoice berulang & ulasan klien
+        Route::get('recurring', [Back\RecurringInvoiceController::class, 'index'])->name('recurring.index');
+        Route::post('recurring', [Back\RecurringInvoiceController::class, 'store'])->name('recurring.store');
+        Route::put('recurring/{recurring}', [Back\RecurringInvoiceController::class, 'update'])->name('recurring.update');
+        Route::post('recurring/{recurring}/toggle', [Back\RecurringInvoiceController::class, 'toggle'])->name('recurring.toggle');
+        Route::post('recurring/{recurring}/issue', [Back\RecurringInvoiceController::class, 'issueNow'])->name('recurring.issue');
+        Route::delete('recurring/{recurring}', [Back\RecurringInvoiceController::class, 'destroy'])->name('recurring.destroy');
     });
-
-    // Invoice berulang & ulasan klien
-    Route::get('recurring', [Back\RecurringInvoiceController::class, 'index'])->name('recurring.index');
-    Route::post('recurring', [Back\RecurringInvoiceController::class, 'store'])->name('recurring.store');
-    Route::put('recurring/{recurring}', [Back\RecurringInvoiceController::class, 'update'])->name('recurring.update');
-    Route::post('recurring/{recurring}/toggle', [Back\RecurringInvoiceController::class, 'toggle'])->name('recurring.toggle');
-    Route::post('recurring/{recurring}/issue', [Back\RecurringInvoiceController::class, 'issueNow'])->name('recurring.issue');
-    Route::delete('recurring/{recurring}', [Back\RecurringInvoiceController::class, 'destroy'])->name('recurring.destroy');
 
     Route::get('reviews', [Back\ReviewController::class, 'index'])->name('reviews.index');
     Route::post('reviews/{review}/publish', [Back\ReviewController::class, 'publish'])->name('reviews.publish');
     Route::post('reviews/{review}/hide', [Back\ReviewController::class, 'hide'])->name('reviews.hide');
     Route::post('projects/{project}/review-request', [Back\ReviewController::class, 'request'])->name('reviews.request');
 
-    // Bagi hasil
-    Route::prefix('profit')->name('profit.')->group(function () {
-        Route::get('/', [Back\ProfitSharingController::class, 'index'])->name('index');
-        Route::get('preview', [Back\ProfitSharingController::class, 'preview'])->name('preview');
-        Route::post('/', [Back\ProfitSharingController::class, 'store'])->name('store');
-        Route::get('{distribution}', [Back\ProfitSharingController::class, 'show'])->whereNumber('distribution')->name('show');
-        Route::post('{distribution}/approve', [Back\ProfitSharingController::class, 'approve'])->name('approve');
-        Route::post('{distribution}/cancel', [Back\ProfitSharingController::class, 'cancel'])->name('cancel');
-        Route::post('shares/{share}/pay', [Back\ProfitSharingController::class, 'pay'])->name('shares.pay');
-        Route::delete('shares/{share}/pay', [Back\ProfitSharingController::class, 'unpay'])->name('shares.unpay');
-        Route::post('schemes', [Back\ProfitSharingController::class, 'storeScheme'])->name('schemes.store');
-        Route::put('schemes/{scheme}', [Back\ProfitSharingController::class, 'updateScheme'])->name('schemes.update');
-        Route::delete('schemes/{scheme}', [Back\ProfitSharingController::class, 'destroyScheme'])->name('schemes.destroy');
+    // Hanya founder: bagi hasil
+    Route::middleware('role:founder')->group(function () {
+        // Bagi hasil
+        Route::prefix('profit')->name('profit.')->group(function () {
+            Route::get('/', [Back\ProfitSharingController::class, 'index'])->name('index');
+            Route::get('preview', [Back\ProfitSharingController::class, 'preview'])->name('preview');
+            Route::post('/', [Back\ProfitSharingController::class, 'store'])->name('store');
+            Route::get('{distribution}', [Back\ProfitSharingController::class, 'show'])->whereNumber('distribution')->name('show');
+            Route::post('{distribution}/approve', [Back\ProfitSharingController::class, 'approve'])->name('approve');
+            Route::post('{distribution}/cancel', [Back\ProfitSharingController::class, 'cancel'])->name('cancel');
+            Route::post('shares/{share}/pay', [Back\ProfitSharingController::class, 'pay'])->name('shares.pay');
+            Route::delete('shares/{share}/pay', [Back\ProfitSharingController::class, 'unpay'])->name('shares.unpay');
+            Route::post('schemes', [Back\ProfitSharingController::class, 'storeScheme'])->name('schemes.store');
+            Route::put('schemes/{scheme}', [Back\ProfitSharingController::class, 'updateScheme'])->name('schemes.update');
+            Route::delete('schemes/{scheme}', [Back\ProfitSharingController::class, 'destroyScheme'])->name('schemes.destroy');
+        });
     });
 
-    Route::get('settings/billing', [Back\BillingSettingsController::class, 'edit'])->name('billing.edit');
-    Route::put('settings/billing', [Back\BillingSettingsController::class, 'update'])->name('billing.update');
-    Route::post('settings/billing/accounts', [Back\BillingSettingsController::class, 'storeAccount'])->name('billing.accounts.store');
-    // POST (bukan PUT) karena bisa membawa file QRIS.
-    Route::post('settings/billing/accounts/{account}', [Back\BillingSettingsController::class, 'updateAccount'])->name('billing.accounts.update');
-    Route::delete('settings/billing/accounts/{account}', [Back\BillingSettingsController::class, 'destroyAccount'])->name('billing.accounts.destroy');
+    // Hanya founder & admin: pengaturan tagihan & integrasi
+    Route::middleware('role:founder,admin')->group(function () {
+        Route::get('settings/billing', [Back\BillingSettingsController::class, 'edit'])->name('billing.edit');
+        Route::put('settings/billing', [Back\BillingSettingsController::class, 'update'])->name('billing.update');
+        Route::post('settings/billing/accounts', [Back\BillingSettingsController::class, 'storeAccount'])->name('billing.accounts.store');
+        // POST (bukan PUT) karena bisa membawa file QRIS.
+        Route::post('settings/billing/accounts/{account}', [Back\BillingSettingsController::class, 'updateAccount'])->name('billing.accounts.update');
+        Route::delete('settings/billing/accounts/{account}', [Back\BillingSettingsController::class, 'destroyAccount'])->name('billing.accounts.destroy');
 
-    // Pengaturan
-    Route::get('settings/integrations', [Back\IntegrationController::class, 'edit'])->name('integrations.edit');
-    Route::put('settings/integrations/google', [Back\IntegrationController::class, 'saveGoogle'])->name('integrations.google.save');
-    Route::get('settings/integrations/google/connect', [Back\IntegrationController::class, 'connect'])->name('integrations.google.connect');
-    Route::get('settings/integrations/google/callback', [Back\IntegrationController::class, 'callback'])->name('integrations.google.callback');
-    Route::delete('settings/integrations/google', [Back\IntegrationController::class, 'disconnect'])->name('integrations.google.disconnect');
-    Route::post('settings/integrations/google/sync-all', [Back\IntegrationController::class, 'syncAll'])->name('integrations.google.sync-all');
+        // Pengaturan
+        Route::get('settings/integrations', [Back\IntegrationController::class, 'edit'])->name('integrations.edit');
+        Route::put('settings/integrations/google', [Back\IntegrationController::class, 'saveGoogle'])->name('integrations.google.save');
+        Route::get('settings/integrations/google/connect', [Back\IntegrationController::class, 'connect'])->name('integrations.google.connect');
+        Route::get('settings/integrations/google/callback', [Back\IntegrationController::class, 'callback'])->name('integrations.google.callback');
+        Route::delete('settings/integrations/google', [Back\IntegrationController::class, 'disconnect'])->name('integrations.google.disconnect');
+        Route::post('settings/integrations/google/sync-all', [Back\IntegrationController::class, 'syncAll'])->name('integrations.google.sync-all');
+    });
 
-    Route::get('team', [Back\TeamController::class, 'index'])->name('team.index');
-    Route::post('team', [Back\TeamController::class, 'store'])->name('team.store');
-    Route::put('team/{user}', [Back\TeamController::class, 'update'])->name('team.update');
+    // Hanya founder: kelola akun tim & peran
+    Route::middleware('role:founder')->group(function () {
+        Route::get('team', [Back\TeamController::class, 'index'])->name('team.index');
+        Route::post('team', [Back\TeamController::class, 'store'])->name('team.store');
+        Route::put('team/{user}', [Back\TeamController::class, 'update'])->name('team.update');
+    });
+
 });
 
 /*

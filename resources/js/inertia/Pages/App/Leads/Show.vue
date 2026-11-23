@@ -54,7 +54,7 @@ const stageOptions = props.stages.filter((s) => s.value !== 'won' || props.lead.
         <div class="flex flex-wrap gap-2">
             <a v-if="lead.chat_id" :href="route('admin.chat.index', { c: lead.chat_id })" class="admin-btn admin-btn-secondary"><AppIcon name="message" class="size-4" /> Buka chat</a>
             <a v-if="lead.email" :href="`mailto:${lead.email}`" class="admin-btn admin-btn-secondary"><AppIcon name="mail" class="size-4" /> Email</a>
-            <Link v-if="!lead.project_code" :href="route('app.quotes.create', { lead: lead.id })" class="admin-btn admin-btn-secondary"><AppIcon name="file-text" class="size-4" /> Penawaran</Link>
+            <Link v-if="!lead.project_code && $page.props.can?.finance" :href="route('app.quotes.create', { lead: lead.id })" class="admin-btn admin-btn-secondary"><AppIcon name="file-text" class="size-4" /> Penawaran</Link>
             <Link v-if="lead.project_code" :href="route('app.projects.show', lead.project_code)" class="admin-btn admin-btn-primary"><AppIcon name="folder" class="size-4" /> {{ lead.project_code }}</Link>
             <button v-else type="button" class="admin-btn admin-btn-accent" @click="showDeal = true"><AppIcon name="check" class="size-4" /> Deal</button>
         </div>

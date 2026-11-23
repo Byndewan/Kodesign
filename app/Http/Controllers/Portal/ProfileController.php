@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
-use App\Support\Present;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -16,7 +15,12 @@ class ProfileController extends Controller
 {
     public function edit(Request $request): Response
     {
-        return Inertia::render('Portal/Profile', ['client' => Present::client($request->user('client'))]);
+        // Hanya data milik klien sendiri — jangan kirim catatan internal tim (notes) ke portal.
+        $client = $request->user('client');
+
+        return Inertia::render('Portal/Profile', [
+            'client' => $client->only(['id', 'name', 'email', 'company', 'phone', 'locale', 'address']),
+        ]);
     }
 
     public function update(Request $request): SymfonyResponse

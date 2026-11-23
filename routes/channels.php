@@ -11,11 +11,12 @@ use Illuminate\Support\Facades\Broadcast;
 | Pengunjung memakai endpoint terpisah: RealtimeAuthController (token chat).
 */
 
-// Notifikasi & data admin (chat baru, pesan masuk, perubahan konten).
-Broadcast::channel('admin', fn (User $user) => true);
+// Notifikasi & data admin (chat baru, pesan masuk, perubahan konten). Akun nonaktif ditolak
+// (sesi lama yang masih terbuka tidak boleh terus menerima data realtime).
+Broadcast::channel('admin', fn (User $user) => $user->is_active);
 
 // Percakapan chat tertentu — admin boleh membuka semua.
-Broadcast::channel('chat.{publicId}', fn (User $user, string $publicId) => true);
+Broadcast::channel('chat.{publicId}', fn (User $user, string $publicId) => $user->is_active);
 
 // Project klien: semua founder, atau klien pemilik project (portal).
 Broadcast::channel('client-project.{projectId}', function (User|Client $user, int $projectId) {
@@ -31,9 +32,9 @@ Broadcast::channel('client.{clientId}', function (User|Client $user, int $client
     return $user instanceof User ? $user->is_active : $user->id === $clientId;
 }, ['guards' => ['web', 'client']]);
 
-// Presence: siapa yang sedang online (admin & pengunjung).
-Broadcast::channel(Realtime::PRESENCE_CHANNEL, fn (User $user) => [
+// Presence: siapa yang sedang online (admin & pengunjung). Daftar anggota terlihat oleh semua
+// pengunjung situs, jadi data admin dibuat minimal (tanpa nama/email).
+Broadcast::channel(Realtime::PRESENCE_CHANNEL, fn (User $user) => $user->is_active ? [
     'id' => 'admin-'.$user->id,
     'type' => 'admin',
-    'name' => $user->name,
-]);
+] : false);

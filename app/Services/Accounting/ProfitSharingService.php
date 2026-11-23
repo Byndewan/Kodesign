@@ -287,6 +287,9 @@ class ProfitSharingService
         }
 
         DB::transaction(function () use ($distribution, $user) {
+            if (ProfitDistribution::query()->whereKey($distribution->id)->lockForUpdate()->value('status') !== 'draft') {
+                throw new BillingException('Pembagian ini sudah diproses oleh anggota tim lain.');
+            }
             $distribution->forceFill(['status' => 'approved', 'approved_at' => now(), 'approved_by' => $user->id])->save();
             $this->syncDeclaration($distribution);
         });
@@ -316,6 +319,9 @@ class ProfitSharingService
         }
 
         DB::transaction(function () use ($share, $date, $from, $reference, $distribution) {
+            if (ProfitShare::query()->whereKey($share->id)->lockForUpdate()->value('paid_at') !== null) {
+                throw new BillingException('Porsi ini sudah dicairkan oleh anggota tim lain.');
+            }
             $share->forceFill(['paid_at' => $date, 'paid_from_account_id' => $from->id, 'reference' => $reference])->save();
             $this->ledger->syncSource($share, 'payout', $date, "Pencairan bagi hasil {$distribution->number} — {$share->label}", [
                 ['account' => $this->ledger->account('profit_share_payable'), 'debit' => $share->amount, 'memo' => $share->label],

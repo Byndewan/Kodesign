@@ -49,11 +49,13 @@ class LeadController extends Controller
         ]);
     }
 
-    public function show(Lead $lead): Response
+    public function show(Request $request, Lead $lead): Response
     {
         $lead->load(['owner', 'project:id,code,title', 'conversation:id,public_id', 'contactMessage']);
 
-        $quotes = Quote::query()->where('lead_id', $lead->id)->latest('id')->get();
+        $quotes = $request->user('web')->canManageFinance()
+            ? Quote::query()->where('lead_id', $lead->id)->latest('id')->get()
+            : collect();
         $accepted = $quotes->first(fn (Quote $q) => $q->status === QuoteStatus::Accepted);
 
         return Inertia::render('App/Leads/Show', [
