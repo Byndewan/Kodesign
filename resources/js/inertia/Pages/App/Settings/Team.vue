@@ -1,0 +1,67 @@
+<script setup>
+import { ref } from 'vue';
+import { Head, router, useForm } from '@inertiajs/vue3';
+import AppIcon from '../../../components/AppIcon.vue';
+import AppModal from '../../../components/AppModal.vue';
+import FormField from '../../../components/FormField.vue';
+import { initials } from '../../../lib/format';
+
+const props = defineProps({ members: Array, roles: Array });
+
+const showCreate = ref(false);
+const form = useForm({ name: '', email: '', phone: '', role: 'founder', password: '' });
+const create = () => form.post(route('app.team.store'), { onSuccess: () => { form.reset(); showCreate.value = false; } });
+
+const update = (member, data) => router.put(route('app.team.update', member.id), {
+    name: member.name, phone: member.phone, role: member.role, is_active: member.is_active, ...data,
+}, { preserveScroll: true });
+
+const generatePassword = () => {
+    const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    form.password = Array.from(crypto.getRandomValues(new Uint32Array(14)), (n) => chars[n % chars.length]).join('');
+};
+</script>
+
+<template>
+    <Head title="Tim" />
+    <div class="flex flex-wrap items-center justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-semibold tracking-tight">Tim</h1>
+            <p class="mt-1 text-sm text-fg-muted">Akun founder untuk masuk ke CMS website & back-office bisnis.</p>
+        </div>
+        <button type="button" class="admin-btn admin-btn-primary" @click="showCreate = true"><AppIcon name="plus" class="size-4" /> Anggota</button>
+    </div>
+
+    <div class="admin-card mt-6 divide-y divide-border">
+        <div v-for="member in members" :key="member.id" class="flex flex-wrap items-center gap-3 p-4" :class="{ 'opacity-60': !member.is_active }">
+            <span class="inline-flex size-10 items-center justify-center rounded-full bg-surface-2 text-sm font-semibold">{{ initials(member.name) }}</span>
+            <div class="min-w-0 flex-1">
+                <p class="truncate font-medium">{{ member.name }} <span v-if="member.is_me" class="text-xs text-fg-subtle">(kamu)</span></p>
+                <p class="truncate text-sm text-fg-muted">{{ member.email }}<template v-if="member.phone"> · {{ member.phone }}</template></p>
+            </div>
+            <select :value="member.role" class="admin-input h-8 w-auto py-0 text-sm" @change="update(member, { role: $event.target.value })">
+                <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
+            </select>
+            <button v-if="!member.is_me" type="button" class="admin-btn h-8 text-xs" :class="member.is_active ? 'admin-btn-secondary' : 'admin-btn-accent'" @click="update(member, { is_active: !member.is_active })">
+                {{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+            </button>
+        </div>
+    </div>
+
+    <AppModal :show="showCreate" title="Tambah anggota tim" @close="showCreate = false">
+        <form id="member-form" class="space-y-4" @submit.prevent="create">
+            <FormField v-model="form.name" label="Nama" :error="form.errors.name" required />
+            <FormField v-model="form.email" type="email" label="Email login" :error="form.errors.email" required />
+            <FormField v-model="form.phone" label="Telepon" :error="form.errors.phone" />
+            <FormField v-model="form.role" type="select" label="Peran" :options="roles" />
+            <div>
+                <FormField v-model="form.password" label="Password awal" :error="form.errors.password" hint="Minimal 8 karakter. Bagikan secara pribadi; bisa diganti di Akun Saya." required />
+                <button type="button" class="mt-1 text-xs font-medium text-accent" @click="generatePassword">Buat password acak</button>
+            </div>
+        </form>
+        <template #footer>
+            <button type="button" class="admin-btn admin-btn-ghost" @click="showCreate = false">Batal</button>
+            <button type="submit" form="member-form" class="admin-btn admin-btn-primary" :disabled="form.processing">Tambah</button>
+        </template>
+    </AppModal>
+</template>
