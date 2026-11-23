@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\AdminLocale;
 use App\Http\Middleware\BroadcastAdminChanges;
+use App\Http\Middleware\EnsureSessionIsCurrent;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\HandleInertiaRequests;
@@ -50,7 +51,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts();
 
         // Header keamanan untuk semua halaman.
-        $middleware->web(append: [SecurityHeaders::class]);
+        $middleware->web(append: [EnsureSessionIsCurrent::class, SecurityHeaders::class]);
 
         // Di belakang reverse proxy / Cloudflare: isi TRUSTED_PROXIES (mis. "*" atau daftar IP)
         // agar HTTPS & IP pengunjung terbaca benar (signed URL, rate limit, link email).

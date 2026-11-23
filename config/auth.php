@@ -39,15 +39,19 @@ return [
     */
 
     'guards' => [
+        // "remember" = umur cookie "Ingat saya" (menit). Tanpa centang, sesi berakhir setelah
+        // SESSION_LIFETIME menit tanpa aktivitas (default 120).
         'web' => [
             'driver' => 'session',
             'provider' => 'users',
+            'remember' => (int) env('AUTH_REMEMBER_TEAM_MINUTES', 7 * 24 * 60), // 7 hari: back-office berisi data keuangan
         ],
 
         // Klien (portal project) — sesi terpisah dari founder/admin.
         'client' => [
             'driver' => 'session',
             'provider' => 'clients',
+            'remember' => (int) env('AUTH_REMEMBER_CLIENT_MINUTES', 30 * 24 * 60), // 30 hari
         ],
     ],
 

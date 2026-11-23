@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Support\AuthSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -35,12 +36,20 @@ class ProfileController extends Controller
 
         $user->fill(['name' => $data['name'], 'email' => $data['email']]);
 
-        if (filled($data['password'] ?? null)) {
+        $passwordChanged = filled($data['password'] ?? null);
+        if ($passwordChanged) {
             $user->password = $data['password'];
         }
 
         $user->save();
 
-        return redirect()->route('admin.profile.edit')->with('status', 'Profil disimpan.');
+        if ($passwordChanged) {
+            // Perangkat lain (sesi & "Ingat saya") otomatis keluar; perangkat ini tetap masuk.
+            AuthSessions::passwordChanged($request, 'web', $user);
+        }
+
+        return redirect()->route('admin.profile.edit')->with('status', $passwordChanged
+            ? 'Profil disimpan. Password diganti — semua perangkat lain sudah dikeluarkan.'
+            : 'Profil disimpan.');
     }
 }

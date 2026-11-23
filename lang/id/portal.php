@@ -112,7 +112,7 @@ return [
         'saved' => 'Profil disimpan.',
         'password_title' => 'Ganti password',
         'current_password' => 'Password saat ini',
-        'password_saved' => 'Password diperbarui.',
+        'password_saved' => 'Password diperbarui. Semua perangkat lain sudah dikeluarkan.',
     ],
 
     'status' => [

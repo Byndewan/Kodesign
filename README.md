@@ -218,6 +218,7 @@ Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status
   ```
   File privat (lampiran project, bukti transfer, nota) disimpan di `storage/app/private` dan hanya bisa diakses lewat link bertanda tangan.
 - Header keamanan (CSP dasar, anti-clickjacking, nosniff, Referrer-Policy, Permissions-Policy) dikirim oleh aplikasi; tidak perlu diduplikasi di Nginx.
+- Sesi login: tanpa "Ingat saya", sesi berakhir setelah **2 jam tanpa aktivitas** (`SESSION_LIFETIME`, menit). Dengan "Ingat saya": **7 hari** untuk tim (`AUTH_REMEMBER_TEAM_MINUTES`) dan **30 hari** untuk klien (`AUTH_REMEMBER_CLIENT_MINUTES`). Mengganti password (profil admin, profil portal, atau lupa password) otomatis mengeluarkan **semua perangkat lain** — sesi, cookie "Ingat saya", dan koneksi realtime — sedangkan perangkat yang dipakai tetap masuk.
 - Login back-office: maks. 5 gagal/menit per email+IP dan 10 gagal/15 menit per email dari IP mana pun (login sukses tidak terhitung), plus batas 20 request/menit per IP.
 - Inertia SSR tidak dipakai (back-office & portal tidak perlu SEO; situs publik sudah dirender server lewat Blade). Jangan set `INERTIA_SSR_ENABLED=true` tanpa menjalankan server SSR.
 - Ganti password akun seeder (`ADMIN_PASSWORD`) dan nonaktifkan akun anggota yang keluar lewat *Pengaturan → Tim* — sesi & koneksi realtime-nya langsung ditolak.

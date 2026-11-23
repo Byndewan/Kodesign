@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Portal;
 
 use App\Http\Controllers\Controller;
+use App\Support\AuthSessions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -50,7 +51,10 @@ class ProfileController extends Controller
             'password' => ['required', 'confirmed', Password::min(8)],
         ], [], ['current_password' => __('portal.profile.current_password'), 'password' => __('portal.auth.new_password')]);
 
-        $request->user('client')->update(['password' => $data['password']]);
+        $client = $request->user('client');
+        $client->update(['password' => $data['password']]);
+        // Perangkat lain (sesi & "Ingat saya") otomatis keluar; perangkat ini tetap masuk.
+        AuthSessions::passwordChanged($request, 'client', $client);
 
         return back()->with('status', __('portal.profile.password_saved'));
     }

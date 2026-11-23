@@ -112,7 +112,7 @@ return [
         'saved' => 'Profile saved.',
         'password_title' => 'Change password',
         'current_password' => 'Current password',
-        'password_saved' => 'Password updated.',
+        'password_saved' => 'Password updated. All other devices have been signed out.',
     ],
 
     'status' => [

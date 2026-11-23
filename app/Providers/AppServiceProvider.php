@@ -29,8 +29,10 @@ use App\Sections\SectionRegistry;
 use App\Services\Accounting\Ledger;
 use App\Services\ImageService;
 use App\Services\Settings;
+use App\Support\AuthSessions;
 use App\Support\ContentCache;
 use App\Support\Locales;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -78,6 +80,9 @@ class AppServiceProvider extends ServiceProvider
             'profit_share' => ProfitShare::class,
             'review' => Review::class,
         ]);
+
+        // Setiap login (termasuk lewat "Ingat saya") mengikat sesi ke password saat ini.
+        Event::listen(Login::class, fn (Login $e) => AuthSessions::remember(request(), $e->guard, $e->user));
 
         // Pembukuan otomatis: setiap kejadian tagihan langsung dijurnal (idempoten).
         Event::listen(InvoiceIssued::class, fn (InvoiceIssued $e) => app(Ledger::class)->syncInvoice($e->invoice));
