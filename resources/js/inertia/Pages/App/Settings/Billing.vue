@@ -6,6 +6,7 @@ import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
 import StatusBadge from '../../../components/StatusBadge.vue';
 import EmptyState from '../../../components/EmptyState.vue';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ settings: Object, accounts: Array, methods: Array });
 
@@ -32,8 +33,16 @@ const saveAccount = () => {
     const url = editing.value.id ? route('app.billing.accounts.update', editing.value.id) : route('app.billing.accounts.store');
     account.post(url, { preserveScroll: true, forceFormData: true, onSuccess: () => (editing.value = null) });
 };
-const removeAccount = (a) => confirm(`Hapus ${a.provider}?`) && router.delete(route('app.billing.accounts.destroy', a.id), { preserveScroll: true });
-const toggle = (a) => router.post(route('app.billing.accounts.update', a.id), {
+const removeAccount = async (a) => {
+    const ok = await confirmDialog({ title: `Hapus rekening ${a.provider}?`, message: 'Rekening ini tidak lagi ditampilkan ke klien sebagai tujuan pembayaran.', tone: 'danger', confirmText: 'Hapus rekening' });
+    if (ok) router.delete(route('app.billing.accounts.destroy', a.id), { preserveScroll: true });
+};
+const toggle = async (a) => {
+    // Menonaktifkan rekening mengubah cara bayar yang dilihat klien → konfirmasi dulu.
+    if (a.is_active && !(await confirmDialog({ title: `Nonaktifkan ${a.provider}?`, message: 'Klien tidak akan melihat rekening ini lagi di halaman tagihan. Bisa diaktifkan kembali kapan saja.', tone: 'warning', confirmText: 'Nonaktifkan' }))) return;
+    sendToggle(a);
+};
+const sendToggle = (a) => router.post(route('app.billing.accounts.update', a.id), {
     type: a.type.value, provider: a.provider, account_name: a.account_name, account_number: a.account_number, instructions: a.instructions, is_active: !a.is_active,
 }, { preserveScroll: true });
 </script>

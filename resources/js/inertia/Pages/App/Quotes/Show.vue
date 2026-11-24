@@ -9,6 +9,7 @@ import DocumentItems from '../../../components/DocumentItems.vue';
 import ActivityTimeline from '../../../components/ActivityTimeline.vue';
 import { date, dateTime, money } from '../../../lib/format';
 import { listen, reloadSoon } from '../../../lib/realtime';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ quote: Object, invoices: Array, activities: Array });
 
@@ -16,10 +17,34 @@ const visit = { preserveScroll: true };
 const state = computed(() => props.quote.status.value);
 const editable = computed(() => ['draft', 'sent', 'expired'].includes(state.value));
 
-const send = () => router.post(route('app.quotes.send', props.quote.id), {}, visit);
+const send = async () => {
+    const q = props.quote;
+    const resend = state.value !== 'draft';
+    const ok = await confirmDialog({
+        title: resend ? 'Kirim ulang penawaran ini?' : 'Kirim penawaran ini?',
+        message: 'Cek sekali lagi sebelum terkirim. Klien bisa langsung menerima penawaran ini secara online.',
+        icon: 'send',
+        details: [
+            { label: 'Kepada', value: q.recipient_company || q.recipient_name },
+            { label: 'Dikirim ke', value: q.recipient_email },
+            { label: 'Judul', value: q.title },
+            q.valid_until && { label: 'Berlaku sampai', value: date(q.valid_until) },
+            { label: 'Rincian', value: `${q.items.length} item` },
+            { label: 'Total penawaran', value: money(q.total), strong: true },
+        ],
+        notesTitle: 'Setelah dikirim:',
+        notes: ['Email berisi PDF dan link penawaran dikirim ke klien.', 'Bila klien menerima, harga & rincian ini menjadi dasar invoice.'],
+        acknowledge: 'Saya sudah mengecek penerima, rincian, dan total penawaran ini.',
+        confirmText: resend ? 'Kirim ulang' : 'Kirim penawaran',
+    });
+    if (ok) router.post(route('app.quotes.send', props.quote.id), {}, visit);
+};
 const duplicate = () => router.post(route('app.quotes.duplicate', props.quote.id));
 const toInvoice = () => router.post(route('app.quotes.invoice', props.quote.id));
-const destroy = () => confirm('Hapus penawaran ini?') && router.delete(route('app.quotes.destroy', props.quote.id));
+const destroy = async () => {
+    const ok = await confirmDialog({ title: 'Hapus penawaran ini?', message: `${props.quote.number} akan dihapus permanen.`, tone: 'danger', confirmText: 'Hapus' });
+    if (ok) router.delete(route('app.quotes.destroy', props.quote.id));
+};
 
 const copied = ref(false);
 const copyLink = async () => {

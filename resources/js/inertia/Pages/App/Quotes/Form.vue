@@ -1,9 +1,11 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppIcon from '../../../components/AppIcon.vue';
 import FormField from '../../../components/FormField.vue';
 import LineItemsEditor from '../../../components/LineItemsEditor.vue';
+import { confirmDialog } from '../../../lib/confirm';
+import { date, money } from '../../../lib/format';
 
 const props = defineProps({ quote: Object, defaults: Object, context: Object, ppnEnabled: Boolean, ppnRate: Number, termsByLocale: Object });
 
@@ -34,7 +36,29 @@ watch(() => form.locale, (locale, previous) => {
     if (form.terms === props.termsByLocale[previous]) form.terms = props.termsByLocale[locale];
 });
 
-const submit = (send = false) => {
+const editor = ref(null);
+
+const confirmSend = () => confirmDialog({
+    title: sent.value ? 'Simpan & kirim ulang penawaran?' : 'Simpan & kirim penawaran?',
+    message: 'Cek sekali lagi sebelum terkirim. Klien bisa langsung menerima penawaran ini secara online.',
+    icon: 'send',
+    details: [
+        { label: 'Kepada', value: form.recipient_company || form.recipient_name || '—' },
+        { label: 'Dikirim ke', value: form.recipient_email || '—' },
+        { label: 'Judul', value: form.title || '—' },
+        { label: 'Berlaku sampai', value: form.valid_until ? date(form.valid_until) : '—' },
+        { label: 'Rincian', value: `${form.items.length} item` },
+        { label: 'Total penawaran', value: money(editor.value?.total ?? 0), strong: true },
+    ],
+    notesTitle: 'Setelah dikirim:',
+    notes: ['Email berisi PDF dan link penawaran dikirim ke klien.', 'Bila klien menerima, harga & rincian ini menjadi dasar invoice.'],
+    acknowledge: 'Saya sudah mengecek penerima, rincian, dan total penawaran ini.',
+    confirmText: sent.value ? 'Simpan & kirim ulang' : 'Simpan & kirim',
+});
+
+const submit = async (send = false) => {
+    if (send && !(await confirmSend())) return;
+
     form.send = send;
     editing.value
         ? form.put(route('app.quotes.update', props.quote.id), { preserveScroll: true })
@@ -68,7 +92,7 @@ const submit = (send = false) => {
 
             <section class="admin-card p-5">
                 <h2 class="mb-4 font-semibold">Rincian</h2>
-                <LineItemsEditor v-model:items="form.items" v-model:discount="form.discount" v-model:ppn="form.ppn" :errors="form.errors" :ppn-enabled="ppnEnabled" :ppn-rate="ppnRate" />
+                <LineItemsEditor ref="editor" v-model:items="form.items" v-model:discount="form.discount" v-model:ppn="form.ppn" :errors="form.errors" :ppn-enabled="ppnEnabled" :ppn-rate="ppnRate" />
             </section>
 
             <section class="admin-card grid gap-4 p-5">

@@ -9,6 +9,7 @@ import DocumentItems from '../../../components/DocumentItems.vue';
 import ActivityTimeline from '../../../components/ActivityTimeline.vue';
 import { date, dateTime, money } from '../../../lib/format';
 import { listen, reloadSoon } from '../../../lib/realtime';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({
     invoice: Object,
@@ -26,10 +27,68 @@ const state = computed(() => props.invoice.state);
 const outstanding = computed(() => ['sent', 'partial'].includes(state.value));
 const pending = computed(() => props.payments.filter((p) => p.status.value === 'pending'));
 
-const issue = () => router.post(route('app.invoices.issue', props.invoice.id), { email: true }, visit);
-const remind = () => router.post(route('app.invoices.remind', props.invoice.id), {}, visit);
+const clientName = computed(() => props.invoice.client.company || props.invoice.client.name);
+
+const issue = async () => {
+    const inv = props.invoice;
+    const ok = await confirmDialog({
+        title: 'Terbitkan & kirim invoice ini?',
+        message: 'Cek sekali lagi sebelum terkirim ke klien. Kesalahan nominal setelah terbit harus dikoreksi lewat revisi atau pembatalan.',
+        icon: 'send',
+        details: [
+            { label: 'Klien', value: clientName.value },
+            { label: 'Dikirim ke', value: inv.client.email },
+            { label: 'Judul', value: inv.title },
+            inv.project && { label: 'Project', value: inv.project.code },
+            { label: 'Jatuh tempo', value: date(inv.due_date) },
+            { label: 'Rincian', value: `${inv.items.length} item` },
+            inv.discount > 0 && { label: 'Diskon', value: `− ${money(inv.discount)}` },
+            inv.ppn_amount > 0 && { label: `PPN ${Number(inv.ppn_rate)}%`, value: money(inv.ppn_amount) },
+            { label: 'Total tagihan', value: money(inv.total), strong: true },
+        ],
+        notesTitle: 'Setelah diterbitkan:',
+        notes: [
+            'Invoice mendapat nomor resmi dan tidak bisa dihapus lagi, hanya bisa dibatalkan.',
+            'Email + PDF langsung dikirim ke klien dan invoice muncul di portal klien.',
+            'Piutang & pendapatan otomatis tercatat di pembukuan.',
+        ],
+        acknowledge: 'Saya sudah mengecek klien, rincian, dan total invoice ini.',
+        confirmText: 'Terbitkan & kirim',
+    });
+    if (ok) router.post(route('app.invoices.issue', props.invoice.id), { email: true }, visit);
+};
+const remind = async () => {
+    const ok = await confirmDialog({
+        title: 'Kirim pengingat pembayaran?',
+        message: `Email pengingat dikirim ke ${props.invoice.client.email}.`,
+        icon: 'bell',
+        details: [
+            { label: 'Sisa tagihan', value: money(props.invoice.balance), strong: true },
+            { label: 'Jatuh tempo', value: date(props.invoice.due_date) },
+        ],
+        confirmText: 'Kirim pengingat',
+    });
+    if (ok) router.post(route('app.invoices.remind', props.invoice.id), {}, visit);
+};
 const duplicate = () => router.post(route('app.invoices.duplicate', props.invoice.id));
-const destroy = () => confirm('Hapus invoice draf ini?') && router.delete(route('app.invoices.destroy', props.invoice.id));
+const destroy = async () => {
+    const ok = await confirmDialog({ title: 'Hapus invoice draf ini?', message: 'Draf belum pernah dikirim ke klien. Tindakan ini tidak bisa dibatalkan.', tone: 'danger', confirmText: 'Hapus draf' });
+    if (ok) router.delete(route('app.invoices.destroy', props.invoice.id));
+};
+
+/** Ringkasan dampak sebuah pembayaran terhadap invoice (dipakai saat verifikasi & catat manual). */
+const paymentDetails = (amount, tax, taxType) => {
+    const settled = amount + tax;
+    const after = Math.max(props.invoice.balance - settled, 0);
+    return [
+        { label: 'Klien', value: clientName.value },
+        { label: 'Uang diterima', value: money(amount), strong: true },
+        tax > 0 && { label: taxType === 'pph_final' ? 'Dipotong PPh Final' : 'Dipotong PPh 23', value: money(tax) },
+        { label: 'Melunasi', value: `${money(settled)} dari sisa ${money(props.invoice.balance)}` },
+        { label: 'Status setelah ini', value: after === 0 ? 'Lunas' : `Dibayar sebagian (sisa ${money(after)})` },
+    ];
+};
+const paymentNotes = ['Kwitansi resmi langsung dikirim ke email klien.', 'Kas, piutang, dan pajak otomatis tercatat di pembukuan.'];
 
 // Potongan pajak oleh klien = tarif × DPP, proporsional terhadap sisa tagihan (bisa diubah manual).
 // PPh 23 (2%) → kredit pajak; PPh Final (0,5%, bila klien menerima Suket PP 55) → mengurangi setoran PPh Final.
@@ -42,10 +101,20 @@ const withholdingTypes = [{ value: 'pph23', label: 'PPh 23' }, { value: 'pph_fin
 // ---------------------------------------------------------------- verifikasi bukti dari klien
 const withholding = reactive({});
 const withholdingType = reactive({});
-const verify = (payment) => router.post(route('app.payments.verify', payment.id), {
-    withholding_amount: withholding[payment.id] || 0,
-    withholding_type: withholdingType[payment.id] || 'pph23',
-}, visit);
+const verify = async (payment) => {
+    const tax = Number(withholding[payment.id]) || 0;
+    const type = withholdingType[payment.id] || 'pph23';
+    const ok = await confirmDialog({
+        title: 'Verifikasi pembayaran ini?',
+        message: 'Pastikan dana benar-benar sudah masuk di mutasi rekening, bukan hanya dari bukti yang dikirim klien.',
+        icon: 'wallet',
+        details: paymentDetails(payment.amount, tax, type),
+        notes: paymentNotes,
+        acknowledge: `Dana ${money(payment.amount)} sudah saya cek masuk di mutasi rekening.`,
+        confirmText: 'Verifikasi',
+    });
+    if (ok) router.post(route('app.payments.verify', payment.id), { withholding_amount: tax, withholding_type: type }, visit);
+};
 
 const reasonModal = ref(null); // { kind: 'reject'|'reverse'|'void', payment? }
 const reasonForm = useForm({ reason: '' });
@@ -77,7 +146,25 @@ const openRecord = () => {
     showRecord.value = true;
 };
 const accountOptions = computed(() => props.accounts.filter((a) => a.type.value === record.method).map((a) => ({ value: a.id, label: `${a.provider}${a.account_number ? ' · ' + a.account_number : ''}` })));
-const submitRecord = () => record.post(route('app.invoices.payments.store', props.invoice.id), { ...visit, forceFormData: true, onSuccess: () => (showRecord.value = false) });
+// Uang diterima + potongan pajak tidak boleh melebihi sisa tagihan (salah ketik nol terlihat langsung).
+const recordSettled = computed(() => (Number(record.amount) || 0) + (Number(record.withholding_amount) || 0));
+const recordOver = computed(() => recordSettled.value > props.invoice.balance);
+const recordAmountError = computed(() => record.errors.amount || (recordOver.value ? `Melebihi sisa tagihan ${money(props.invoice.balance)}. Cek lagi jumlah angka nolnya.` : ''));
+
+const submitRecord = async () => {
+    if (!recordSettled.value || recordOver.value) return;
+    const ok = await confirmDialog({
+        title: 'Simpan pembayaran ini?',
+        message: 'Pembayaran yang dicatat tim langsung terverifikasi.',
+        icon: 'wallet',
+        details: [...paymentDetails(Number(record.amount) || 0, Number(record.withholding_amount) || 0, record.withholding_type), { label: 'Tanggal diterima', value: date(record.paid_at) }],
+        notes: paymentNotes,
+        acknowledge: 'Dana ini sudah saya cek masuk di mutasi rekening.',
+        confirmText: 'Simpan & kirim kwitansi',
+    });
+    if (ok) sendRecord();
+};
+const sendRecord = () => record.post(route('app.invoices.payments.store', props.invoice.id), { ...visit, forceFormData: true, onSuccess: () => (showRecord.value = false) });
 const applyPph = () => {
     const value = suggest(record.withholding_type);
     record.withholding_amount = value;
@@ -142,10 +229,12 @@ onBeforeUnmount(() => stop());
                     <FormField v-model="withholding[p.id]" type="money" label="Jumlah (opsional)" />
                 </div>
                 <button v-if="invoice.balance - p.amount > 0" type="button" class="text-xs font-medium text-accent" @click="withholding[p.id] = Math.min(suggest(withholdingType[p.id] || 'pph23'), invoice.balance - p.amount)">Isi {{ rateFor(withholdingType[p.id] || 'pph23') }}% dari DPP ({{ money(Math.min(suggest(withholdingType[p.id] || 'pph23'), Math.max(invoice.balance - p.amount, 0))) }})</button>
-                <p class="text-xs text-fg-muted">Melunasi: {{ money(p.amount + (Number(withholding[p.id]) || 0)) }} dari sisa {{ money(invoice.balance) }}</p>
+                <p :class="['text-xs', p.amount + (Number(withholding[p.id]) || 0) > invoice.balance ? 'font-medium text-danger' : 'text-fg-muted']">
+                    Melunasi: {{ money(p.amount + (Number(withholding[p.id]) || 0)) }} dari sisa {{ money(invoice.balance) }}<template v-if="p.amount + (Number(withholding[p.id]) || 0) > invoice.balance"> — melebihi sisa tagihan</template>
+                </p>
                 <div class="flex gap-2 pt-1">
                     <button type="button" class="admin-btn admin-btn-ghost flex-1 text-danger" @click="openReason('reject', p)">Tolak</button>
-                    <button type="button" class="admin-btn admin-btn-accent flex-1" @click="verify(p)"><AppIcon name="check" class="size-4" /> Verifikasi</button>
+                    <button type="button" class="admin-btn admin-btn-accent flex-1" :disabled="p.amount + (Number(withholding[p.id]) || 0) > invoice.balance" @click="verify(p)"><AppIcon name="check" class="size-4" /> Verifikasi</button>
                 </div>
             </div>
         </div>
@@ -215,7 +304,7 @@ onBeforeUnmount(() => stop());
     <!-- Catat pembayaran -->
     <AppModal :show="showRecord" title="Catat pembayaran" description="Untuk dana yang sudah kamu cek di mutasi rekening. Langsung terverifikasi & kwitansi dikirim ke klien." @close="showRecord = false">
         <form id="record-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="submitRecord">
-            <FormField v-model="record.amount" type="money" label="Uang diterima" :error="record.errors.amount" required />
+            <FormField v-model="record.amount" type="money" label="Uang diterima" :error="recordAmountError" required />
             <div>
                 <FormField v-model="record.withholding_amount" type="money" label="Pajak dipotong klien (opsional)" :error="record.errors.withholding_amount" />
                 <button type="button" class="mt-1 text-xs font-medium text-accent" @click="applyPph">Hitung {{ rateFor(record.withholding_type) }}% dari DPP</button>
@@ -231,11 +320,16 @@ onBeforeUnmount(() => stop());
                 <input type="file" accept="image/*,application/pdf" class="admin-input py-1.5" @input="record.proof = $event.target.files[0]" />
                 <p v-if="record.errors.proof" class="mt-1.5 text-[13px] text-danger">{{ record.errors.proof }}</p>
             </label>
-            <p class="text-sm text-fg-muted sm:col-span-2">Melunasi {{ money((record.amount || 0) + (record.withholding_amount || 0)) }} dari sisa {{ money(invoice.balance) }}.</p>
+            <p :class="['rounded-lg px-3 py-2 text-sm sm:col-span-2', recordOver ? 'bg-danger/10 text-danger' : recordSettled === invoice.balance ? 'bg-success/10 text-success' : 'bg-surface text-fg-muted']">
+                Melunasi <strong class="tabular-nums">{{ money(recordSettled) }}</strong> dari sisa <strong class="tabular-nums">{{ money(invoice.balance) }}</strong>
+                <template v-if="recordOver"> — melebihi sisa tagihan.</template>
+                <template v-else-if="recordSettled === invoice.balance"> — lunas.</template>
+                <template v-else-if="recordSettled"> — sisa {{ money(invoice.balance - recordSettled) }}.</template>
+            </p>
         </form>
         <template #footer>
             <button type="button" class="admin-btn admin-btn-ghost" @click="showRecord = false">Batal</button>
-            <button type="submit" form="record-form" class="admin-btn admin-btn-primary" :disabled="record.processing">Simpan & kirim kwitansi</button>
+            <button type="submit" form="record-form" class="admin-btn admin-btn-primary" :disabled="record.processing || !recordSettled || recordOver">Simpan & kirim kwitansi</button>
         </template>
     </AppModal>
 </template>

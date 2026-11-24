@@ -6,6 +6,7 @@ import PortalLayout from './layouts/PortalLayout.vue';
 import AuthLayout from './layouts/AuthLayout.vue';
 import PublicLayout from './layouts/PublicLayout.vue';
 import { i18nPlugin } from './lib/i18n';
+import ConfirmDialog from './components/ConfirmDialog.vue';
 
 window.toggleTheme = toggleTheme;
 
@@ -31,7 +32,8 @@ createInertiaApp({
     },
 
     setup({ el, App, props, plugin }) {
-        const app = createApp({ render: () => h(App, props) });
+        // Dialog konfirmasi global ikut dirender di semua area (panel tim, portal, halaman publik).
+        const app = createApp({ render: () => [h(App, props), h(ConfirmDialog)] });
         app.use(plugin);
         app.use(i18nPlugin);
         app.config.globalProperties.route = window.route;

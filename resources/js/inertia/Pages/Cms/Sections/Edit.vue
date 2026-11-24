@@ -2,6 +2,7 @@
 // Editor section: konten (skema tipe section), gaya tampilan (variant), pengaturan style, dan pratinjau langsung.
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import SchemaForm from '../../../components/schema/SchemaForm.vue';
 import LocaleTabs from '../../../components/schema/LocaleTabs.vue';
@@ -69,7 +70,10 @@ const onKey = (e) => {
         save();
     }
 };
-const destroy = () => confirm('Hapus section ini?') && router.delete(route('admin.sections.destroy', props.section.id));
+const destroy = async () => {
+    const ok = await confirmDialog({ title: 'Hapus section ini?', message: 'Section langsung hilang dari halaman di website.', tone: 'danger', confirmText: 'Hapus section' });
+    if (ok) router.delete(route('admin.sections.destroy', props.section.id));
+};
 </script>
 
 <template>

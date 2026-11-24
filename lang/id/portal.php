@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'dialog' => [
+        'cancel' => 'Batal',
+        'confirm' => 'Ya, lanjutkan',
+        'success' => 'Berhasil',
+        'error' => 'Gagal',
+        'info' => 'Info',
+        'fix_errors' => 'Ada isian yang perlu diperbaiki. Cek kolom yang ditandai merah.',
+        'close' => 'Tutup',
+    ],
     'nav' => [
         'dashboard' => 'Dashboard',
         'projects' => 'Project saya',
@@ -71,6 +80,9 @@ return [
         'milestones' => 'Tahapan pengerjaan',
         'approve' => 'Setujui tahapan ini',
         'approve_confirm' => 'Setujui tahapan ":title"? Tim akan melanjutkan ke tahap berikutnya.',
+        'approve_title' => 'Setujui tahapan ini?',
+        'approve_button' => 'Ya, setujui',
+        'approve_note' => 'Persetujuan tidak bisa dibatalkan dari portal. Kalau masih ada yang perlu diperbaiki, kirim permintaan revisi dulu.',
         'approved' => 'Tahapan disetujui. Terima kasih!',
         'tasks' => 'Pekerjaan',
         'no_milestones' => 'Tahapan pengerjaan akan muncul di sini.',
@@ -193,6 +205,11 @@ return [
         'confirm' => 'Saya sudah bayar',
         'confirm_title' => 'Konfirmasi pembayaran',
         'amount_paid' => 'Jumlah yang ditransfer',
+        'to_pay' => 'Yang perlu dibayar',
+        'amount_over' => 'Nominal melebihi yang perlu dibayar (maks :max). Cek lagi jumlah angka nolnya.',
+        'amount_partial' => 'Pembayaran sebagian: sisa :remaining tetap tertagih.',
+        'amount_exact' => 'Nominal sudah sesuai dengan yang perlu dibayar.',
+        'use_full' => 'Isi :amount',
         'method' => 'Metode',
         'to_account' => 'Ke rekening',
         'paid_at' => 'Tanggal transfer',
@@ -211,7 +228,14 @@ return [
         'amount_too_high' => 'Jumlah melebihi sisa tagihan (maks :max).',
         'void_note' => 'Invoice ini dibatalkan.',
         'paid_note' => 'Lunas. Terima kasih!',
-        'pending_note' => 'Ada pembayaran yang sedang diverifikasi.',
+        'pay_confirm_title' => 'Kirim bukti pembayaran?',
+        'pay_confirm_message' => 'Pastikan data di bawah sama persis dengan bukti transfer kamu. Tim akan mencocokkannya dengan mutasi rekening.',
+        'pay_confirm_ack' => 'Nominal dan tanggal sudah sesuai dengan bukti transfer.',
+        'pay_confirm_button' => 'Kirim bukti',
+        'pending_note' => 'Pembayaran :amount sedang diverifikasi. Sisa yang belum dikirim buktinya: :remaining.',
+        'pending_full_note' => 'Bukti pembayaran sudah kami terima dan sedang diverifikasi.',
+        'already_pending' => 'Bukti pembayaran untuk seluruh sisa tagihan sudah terkirim dan sedang diverifikasi.',
+        'amount_too_high_pending' => 'Jumlah melebihi sisa yang belum dikirim buktinya (maks :max). Pembayaran :pending sedang diverifikasi.',
     ],
     'invoice_status' => [
         'sent' => 'Belum dibayar',

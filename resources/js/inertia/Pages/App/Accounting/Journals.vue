@@ -7,6 +7,7 @@ import FormField from '../../../components/FormField.vue';
 import EmptyState from '../../../components/EmptyState.vue';
 import Pagination from '../../../components/Pagination.vue';
 import { date, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ entries: Object, filters: Object, accounts: Array, projects: Array, lockDate: String });
 
@@ -32,9 +33,16 @@ const balanced = computed(() => totalDebit.value > 0 && totalDebit.value === tot
 const save = () => form.post(route('app.accounting.journals.store'), { preserveScroll: true, onSuccess: () => (showForm.value = false) });
 const lineError = (i, f) => form.errors[`lines.${i}.${f}`];
 
-const reverse = (e) => {
-    const reason = prompt(`Alasan membalik ${e.number}?`, '');
-    if (reason !== null) router.post(route('app.accounting.journals.reverse', e.id), { reason }, { preserveScroll: true });
+const reverse = async (e) => {
+    const reason = await confirmDialog({
+        title: `Balik jurnal ${e.number}?`,
+        message: 'Dibuat jurnal pembalik dengan debit/kredit ditukar. Jurnal aslinya tetap tersimpan untuk jejak audit.',
+        tone: 'warning',
+        icon: 'undo',
+        input: { label: 'Alasan (opsional)', placeholder: 'mis. salah akun' },
+        confirmText: 'Balik jurnal',
+    });
+    if (reason !== false) router.post(route('app.accounting.journals.reverse', e.id), { reason }, { preserveScroll: true });
 };
 </script>
 

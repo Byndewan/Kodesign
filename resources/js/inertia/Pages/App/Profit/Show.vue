@@ -6,6 +6,7 @@ import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
 import StatusBadge from '../../../components/StatusBadge.vue';
 import { date, dateTime, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ distribution: Object, cashAccounts: Array });
 const page = usePage();
@@ -18,9 +19,32 @@ const badge = {
     cancelled: { label: 'Dibatalkan', tone: 'danger' },
 };
 const visit = { preserveScroll: true };
-const approve = () => router.post(route('app.profit.approve', props.distribution.id), {}, visit);
-const cancel = () => confirm('Batalkan pembagian ini? Jurnalnya akan dibalik.') && router.post(route('app.profit.cancel', props.distribution.id), {}, visit);
-const unpay = (s) => confirm(`Batalkan pencairan untuk ${s.label}?`) && router.delete(route('app.profit.shares.unpay', s.id), visit);
+const approve = async () => {
+    const d = props.distribution;
+    const ok = await confirmDialog({
+        title: 'Setujui pembagian hasil ini?',
+        message: 'Cek nominal dan porsi tiap orang sebelum disetujui.',
+        icon: 'check-circle',
+        details: [
+            { label: 'Nomor', value: d.number },
+            d.scheme_name && { label: 'Skema', value: d.scheme_name },
+            ...d.shares.map((s) => ({ label: s.label, value: money(s.amount) })),
+            { label: 'Total dibagikan', value: money(d.amount), strong: true },
+        ],
+        notes: ['Nominal dikunci dan jurnalnya langsung dicatat di pembukuan.', 'Koreksi setelah ini hanya bisa lewat pembatalan.'],
+        acknowledge: 'Nominal dan porsi ini sudah disepakati para founder.',
+        confirmText: 'Setujui',
+    });
+    if (ok) router.post(route('app.profit.approve', props.distribution.id), {}, visit);
+};
+const cancel = async () => {
+    const ok = await confirmDialog({ title: 'Batalkan pembagian ini?', message: `${props.distribution.number} dibatalkan dan jurnalnya dibalik otomatis.`, tone: 'danger', confirmText: 'Batalkan pembagian' });
+    if (ok) router.post(route('app.profit.cancel', props.distribution.id), {}, visit);
+};
+const unpay = async (s) => {
+    const ok = await confirmDialog({ title: `Batalkan pencairan untuk ${s.label}?`, message: `Pencairan ${money(s.amount)} ditandai belum dibayar dan jurnalnya dibalik.`, tone: 'danger', confirmText: 'Batalkan pencairan' });
+    if (ok) router.delete(route('app.profit.shares.unpay', s.id), visit);
+};
 
 const paying = ref(null);
 const pay = useForm({ paid_at: '', account_id: null, reference: '' });
@@ -31,7 +55,23 @@ const openPay = (share) => {
     pay.account_id = props.cashAccounts.find((a) => a.label !== 'Kas')?.value ?? props.cashAccounts[0]?.value ?? null;
     paying.value = share;
 };
-const submitPay = () => pay.post(route('app.profit.shares.pay', paying.value.id), { ...visit, onSuccess: () => (paying.value = null) });
+const submitPay = async () => {
+    const ok = await confirmDialog({
+        title: `Cairkan bagian ${paying.value.label}?`,
+        icon: 'wallet',
+        details: [
+            { label: 'Penerima', value: paying.value.label },
+            { label: 'Nominal', value: money(paying.value.amount), strong: true },
+            { label: 'Dari akun', value: props.cashAccounts.find((a) => a.value === pay.account_id)?.label ?? '—' },
+            { label: 'Tanggal', value: date(pay.paid_at) },
+        ],
+        notes: ['Pengeluaran kas ini langsung dicatat di pembukuan.'],
+        acknowledge: 'Transfer ke penerima sudah dilakukan dengan nominal ini.',
+        confirmText: 'Catat pencairan',
+    });
+    if (ok) sendPay();
+};
+const sendPay = () => pay.post(route('app.profit.shares.pay', paying.value.id), { ...visit, onSuccess: () => (paying.value = null) });
 </script>
 
 <template>

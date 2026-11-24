@@ -7,6 +7,7 @@ import StatusBadge from '../../../components/StatusBadge.vue';
 import ActivityTimeline from '../../../components/ActivityTimeline.vue';
 import DealModal from '../../../components/DealModal.vue';
 import { dateTime, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ lead: Object, activities: Array, stages: Array, sources: Array, users: Array, quotes: Array });
 
@@ -30,8 +31,9 @@ watch(() => props.lead, (lead) => { if (!form.isDirty) form.defaults(fields(lead
 
 const save = () => form.put(route('app.leads.update', props.lead.id), { preserveScroll: true, onSuccess: () => form.defaults() });
 const showDeal = ref(false);
-const destroy = () => {
-    if (window.confirm(`Hapus lead "${props.lead.name}"?`)) router.delete(route('app.leads.destroy', props.lead.id));
+const destroy = async () => {
+    const ok = await confirmDialog({ title: `Hapus lead "${props.lead.name}"?`, message: 'Lead ini dihapus permanen dari pipeline.', tone: 'danger', confirmText: 'Hapus lead' });
+    if (ok) router.delete(route('app.leads.destroy', props.lead.id));
 };
 
 const stageOptions = props.stages.filter((s) => s.value !== 'won' || props.lead.stage.value === 'won');

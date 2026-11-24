@@ -1,11 +1,15 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import EmptyState from '../../../components/EmptyState.vue';
 import { date } from '../../../lib/format';
 
 defineProps({ pages: Array });
-const destroy = (p) => confirm(`Hapus halaman "${p.title}" beserta semua section-nya?`) && router.delete(route('admin.pages.destroy', p.id), { preserveScroll: true });
+const destroy = async (p) => {
+    const ok = await confirmDialog({ title: `Hapus halaman "${p.title}"?`, message: 'Halaman beserta semua section-nya dihapus dan tidak bisa dibuka lagi di website.', tone: 'danger', confirmText: 'Hapus halaman' });
+    if (ok) router.delete(route('admin.pages.destroy', p.id), { preserveScroll: true });
+};
 </script>
 
 <template>

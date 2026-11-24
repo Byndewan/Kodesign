@@ -4,6 +4,7 @@ import { Head, router, useForm } from '@inertiajs/vue3';
 import AppIcon from '../../../components/AppIcon.vue';
 import FormField from '../../../components/FormField.vue';
 import { dateTime } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ google: Object });
 
@@ -11,8 +12,9 @@ const form = useForm({ client_id: props.google.client_id ?? '', client_secret: '
 const save = () => form.put(route('app.integrations.google.save'), { preserveScroll: true, onSuccess: () => form.reset('client_secret') });
 
 const connect = () => router.get(route('app.integrations.google.connect'));
-const disconnect = () => {
-    if (window.confirm('Putuskan akun Google? Sinkronisasi berhenti, spreadsheet yang sudah ada tetap tersimpan di Drive.')) router.delete(route('app.integrations.google.disconnect'));
+const disconnect = async () => {
+    const ok = await confirmDialog({ title: 'Putuskan akun Google?', message: 'Sinkronisasi ke Google Sheets berhenti. Spreadsheet yang sudah ada tetap tersimpan di Drive.', tone: 'danger', icon: 'cloud', confirmText: 'Putuskan' });
+    if (ok) router.delete(route('app.integrations.google.disconnect'));
 };
 const syncAll = () => router.post(route('app.integrations.google.sync-all'), {}, { preserveScroll: true });
 

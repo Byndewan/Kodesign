@@ -5,6 +5,7 @@ import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
 import { date, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ accounts: Array, types: Array, settings: Object });
 
@@ -21,7 +22,11 @@ const open = (account = null) => {
 const save = () => editing.value.id
     ? form.put(route('app.accounting.accounts.update', editing.value.id), { preserveScroll: true, onSuccess: () => (editing.value = null) })
     : form.transform((d) => ({ ...d, code: d.code || null })).post(route('app.accounting.accounts.store'), { preserveScroll: true, onSuccess: () => (editing.value = null) });
-const destroy = () => confirm('Hapus akun ini?') && router.delete(route('app.accounting.accounts.destroy', editing.value.id), { preserveScroll: true, onSuccess: () => (editing.value = null) });
+const destroy = async () => {
+    const ok = await confirmDialog({ title: `Hapus akun "${editing.value.name}"?`, message: 'Akun sistem atau yang sudah dipakai di jurnal tidak bisa dihapus; nonaktifkan saja.', tone: 'danger', confirmText: 'Hapus akun' });
+    if (ok) removeAccount();
+};
+const removeAccount = () => router.delete(route('app.accounting.accounts.destroy', editing.value.id), { preserveScroll: true, onSuccess: () => (editing.value = null) });
 
 const lock = useForm({ lock_date: props.settings.lock_date ?? '' });
 const saveLock = () => lock.transform((d) => ({ lock_date: d.lock_date || null })).put(route('app.accounting.lock'), { preserveScroll: true });

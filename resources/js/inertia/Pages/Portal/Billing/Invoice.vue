@@ -9,11 +9,13 @@ import DocumentItems from '../../../components/DocumentItems.vue';
 import { date, money } from '../../../lib/format';
 import { listen, reloadSoon } from '../../../lib/realtime';
 import { t } from '../../../lib/i18n';
+import { confirmDialog } from '../../../lib/confirm';
 
-const props = defineProps({ invoice: Object, payments: Array, hasPending: Boolean, accounts: Array, methods: Array });
+const props = defineProps({ invoice: Object, payments: Array, hasPending: Boolean, pendingAmount: Number, payableAmount: Number, accounts: Array, methods: Array });
 
 const page = usePage();
-const payable = computed(() => ['sent', 'partial'].includes(props.invoice.state) && props.invoice.balance > 0);
+// Bukti yang sedang diverifikasi sudah menutup sebagian/seluruh sisa → hanya sisanya yang bisa dikirim.
+const payable = computed(() => ['sent', 'partial'].includes(props.invoice.state) && props.payableAmount > 0);
 const labels = computed(() => ({
     description: t('billing.items'), qty: t('billing.qty'), price: t('billing.price'), amount: t('billing.amount'),
     subtotal: t('billing.subtotal'), discount: t('billing.discount'), ppn: t('billing.ppn'), total: t('billing.total'),
@@ -36,17 +38,48 @@ const accountOptions = computed(() => props.accounts.filter((a) => a.type.value 
 const openPay = () => {
     form.reset();
     form.clearErrors();
-    form.amount = props.invoice.balance;
+    form.amount = props.payableAmount;
     form.paid_at = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD lokal
     form.method = props.accounts[0]?.type.value ?? 'bank';
     form.payment_account_id = accountOptions.value[0]?.value ?? null;
     showPay.value = true;
 };
 const onMethod = () => (form.payment_account_id = accountOptions.value[0]?.value ?? null);
-const submit = () => form.post(route('portal.invoices.pay', props.invoice.id), { preserveScroll: true, forceFormData: true, onSuccess: () => (showPay.value = false) });
+
+// Cek nominal langsung saat diketik: salah ketik (mis. kelebihan satu nol) harus terlihat sebelum dikirim.
+const enteredAmount = computed(() => Number(form.amount) || 0);
+const amountOver = computed(() => enteredAmount.value > props.payableAmount);
+const amountState = computed(() => {
+    if (!enteredAmount.value) return null;
+    if (amountOver.value) return 'over';
+    return enteredAmount.value === props.payableAmount ? 'exact' : 'partial';
+});
+const amountError = computed(() => form.errors.amount || (amountOver.value ? t('billing.amount_over', { max: money(props.payableAmount) }) : ''));
+
+const submit = async () => {
+    if (!enteredAmount.value || amountOver.value) return;
+    const account = accountOptions.value.find((a) => a.value === form.payment_account_id);
+    const ok = await confirmDialog({
+        title: t('billing.pay_confirm_title'),
+        message: t('billing.pay_confirm_message'),
+        icon: 'wallet',
+        details: [
+            { label: t('billing.to_pay'), value: money(props.payableAmount) },
+            { label: t('billing.amount_paid'), value: money(form.amount || 0), strong: true },
+            { label: t('billing.paid_at'), value: date(form.paid_at) },
+            { label: t('billing.method'), value: props.methods.find((m) => m.value === form.method)?.label ?? form.method },
+            account && { label: t('billing.to_account'), value: account.label },
+            { label: t('billing.proof'), value: form.proof?.name ?? '—' },
+        ],
+        acknowledge: t('billing.pay_confirm_ack'),
+        confirmText: t('billing.pay_confirm_button'),
+    });
+    if (!ok) return;
+    form.post(route('portal.invoices.pay', props.invoice.id), { preserveScroll: true, forceFormData: true, onSuccess: () => (showPay.value = false) });
+};
 
 let stop = () => {};
-onMounted(() => (stop = listen(`client.${page.props.auth.client.id}`, '.billing.changed', () => reloadSoon(['invoice', 'payments', 'hasPending', 'accounts']))));
+onMounted(() => (stop = listen(`client.${page.props.auth.client.id}`, '.billing.changed', () => reloadSoon(['invoice', 'payments', 'hasPending', 'pendingAmount', 'payableAmount', 'accounts']))));
 onBeforeUnmount(() => stop());
 </script>
 
@@ -70,7 +103,10 @@ onBeforeUnmount(() => stop());
         </div>
     </div>
 
-    <div v-if="hasPending" class="mt-5 flex items-center gap-2 rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm"><AppIcon name="clock" class="size-4 text-warning" /> {{ t('billing.pending_note') }}</div>
+    <div v-if="hasPending" class="mt-5 flex items-center gap-2 rounded-xl border border-warning/50 bg-warning/5 p-4 text-sm">
+        <AppIcon name="clock" class="size-4 shrink-0 text-warning" />
+        <span>{{ payable ? t('billing.pending_note', { amount: money(pendingAmount), remaining: money(payableAmount) }) : t('billing.pending_full_note') }}</span>
+    </div>
     <div v-else-if="invoice.state === 'paid'" class="mt-5 flex items-center gap-2 rounded-xl border border-success/40 bg-success/5 p-4 text-sm"><AppIcon name="check-circle" class="size-4 text-success" /> {{ t('billing.paid_note') }}</div>
     <div v-else-if="invoice.state === 'void'" class="mt-5 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm">{{ t('billing.void_note') }}</div>
 
@@ -130,7 +166,16 @@ onBeforeUnmount(() => stop());
 
     <AppModal :show="showPay" :title="t('billing.confirm_title')" @close="showPay = false">
         <form id="pay-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="submit">
-            <FormField v-model="form.amount" type="money" :label="t('billing.amount_paid')" :error="form.errors.amount" required />
+            <div :class="['rounded-xl border p-4 sm:col-span-2', amountState === 'over' ? 'border-danger/50 bg-danger/5' : 'border-border bg-surface/50']">
+                <div class="flex items-baseline justify-between gap-3">
+                    <span class="text-sm text-fg-muted">{{ t('billing.to_pay') }}</span>
+                    <span class="text-xl font-semibold tabular-nums">{{ money(payableAmount) }}</span>
+                </div>
+                <FormField v-model="form.amount" type="money" :label="t('billing.amount_paid')" :error="amountError" class="mt-3" required />
+                <p v-if="amountState === 'exact'" class="mt-1.5 flex items-center gap-1.5 text-[13px] text-success"><AppIcon name="check-circle" class="size-4" /> {{ t('billing.amount_exact') }}</p>
+                <p v-else-if="amountState === 'partial'" class="mt-1.5 flex items-center gap-1.5 text-[13px] text-warning"><AppIcon name="alert" class="size-4" /> {{ t('billing.amount_partial', { remaining: money(payableAmount - enteredAmount) }) }}</p>
+                <button v-if="amountState !== 'exact'" type="button" class="mt-2 text-xs font-medium text-accent hover:underline" @click="form.amount = payableAmount">{{ t('billing.use_full', { amount: money(payableAmount) }) }}</button>
+            </div>
             <FormField v-model="form.paid_at" type="date" :label="t('billing.paid_at')" :error="form.errors.paid_at" required />
             <FormField v-model="form.method" type="select" :label="t('billing.method')" :options="methods" @update:model-value="onMethod" />
             <FormField v-if="accountOptions.length" v-model="form.payment_account_id" type="select" :label="t('billing.to_account')" :options="accountOptions" :error="form.errors.payment_account_id" />
@@ -146,8 +191,8 @@ onBeforeUnmount(() => stop());
             <div v-if="form.progress" class="h-1.5 overflow-hidden rounded-full bg-surface sm:col-span-2"><div class="h-full bg-accent transition-all" :style="{ width: form.progress.percentage + '%' }" /></div>
         </form>
         <template #footer>
-            <button type="button" class="admin-btn admin-btn-ghost" @click="showPay = false">✕</button>
-            <button type="submit" form="pay-form" class="admin-btn admin-btn-accent" :disabled="form.processing">{{ t('billing.submit') }}</button>
+            <button type="button" class="admin-btn admin-btn-ghost" @click="showPay = false">{{ t('dialog.cancel') }}</button>
+            <button type="submit" form="pay-form" class="admin-btn admin-btn-accent" :disabled="form.processing || !enteredAmount || amountOver">{{ t('billing.submit') }}</button>
         </template>
     </AppModal>
 </template>

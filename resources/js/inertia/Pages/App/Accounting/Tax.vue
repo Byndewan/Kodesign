@@ -5,6 +5,7 @@ import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
 import { date, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ year: Number, rows: Array, settings: Object, pph23: Number, cashAccounts: Array });
 
@@ -12,8 +13,28 @@ const thisYear = new Date().getFullYear();
 const years = computed(() => Array.from({ length: Math.max(thisYear - 2023, 1) }, (_, i) => thisYear - i).map((y) => ({ value: y, label: String(y) })));
 const changeYear = (year) => router.get(route('app.accounting.tax'), { year }, { preserveState: true, replace: true });
 
-const accrue = (row) => router.post(route('app.accounting.tax.accrue'), { year: props.year, month: row.month }, { preserveScroll: true });
-const unpay = (row) => confirm('Batalkan catatan setoran ini?') && router.delete(route('app.accounting.tax.unpay', row.recorded.id), { preserveScroll: true });
+const accrue = async (row) => {
+    const ok = await confirmDialog({
+        title: `${row.recorded ? 'Hitung ulang' : 'Catat'} PPh Final ${row.label}?`,
+        icon: 'receipt',
+        details: [
+            { label: 'Omzet', value: money(row.live.turnover) },
+            { label: 'PPh Final', value: money(row.live.tax_amount) },
+            row.live.withheld_amount > 0 && { label: 'Sudah dipotong klien', value: `− ${money(row.live.withheld_amount)}` },
+            { label: 'Harus disetor', value: money(Math.max(row.live.tax_amount - row.live.withheld_amount, 0)), strong: true },
+        ],
+        notes: [
+            'Jurnal Beban PPh Final / Utang PPh Final dicatat di akhir bulan.',
+            !row.month_closed && 'Bulan ini belum selesai; angkanya bisa berubah dan perlu dihitung ulang nanti.',
+        ],
+        confirmText: row.recorded ? 'Hitung ulang' : 'Catat',
+    });
+    if (ok) router.post(route('app.accounting.tax.accrue'), { year: props.year, month: row.month }, { preserveScroll: true });
+};
+const unpay = async (row) => {
+    const ok = await confirmDialog({ title: `Batalkan catatan setoran ${row.label}?`, message: 'Setoran ditandai belum dibayar dan jurnalnya dibalik.', tone: 'danger', confirmText: 'Batalkan setoran' });
+    if (ok) router.delete(route('app.accounting.tax.unpay', row.recorded.id), { preserveScroll: true });
+};
 
 const paying = ref(null);
 const pay = useForm({ paid_at: '', account_id: null, amount: null, reference: '' });
@@ -25,7 +46,23 @@ const openPay = (row) => {
     pay.amount = row.recorded.payable;
     paying.value = row;
 };
-const submitPay = () => pay.post(route('app.accounting.tax.pay', paying.value.recorded.id), { preserveScroll: true, onSuccess: () => (paying.value = null) });
+const submitPay = async () => {
+    const ok = await confirmDialog({
+        title: `Catat setoran PPh ${paying.value.label}?`,
+        icon: 'receipt',
+        details: [
+            { label: 'Nominal disetor', value: money(Number(pay.amount) || 0), strong: true },
+            { label: 'Dari akun', value: props.cashAccounts.find((a) => a.value === pay.account_id)?.label ?? '—' },
+            { label: 'Tanggal setor', value: date(pay.paid_at) },
+            pay.reference && { label: 'NTPN / referensi', value: pay.reference },
+        ],
+        notes: ['Pengeluaran kas & pelunasan utang pajak langsung dicatat di pembukuan.'],
+        acknowledge: 'Nominal & tanggal sudah sesuai bukti setor (NTPN).',
+        confirmText: 'Catat setoran',
+    });
+    if (ok) sendPay();
+};
+const sendPay = () => pay.post(route('app.accounting.tax.pay', paying.value.recorded.id), { preserveScroll: true, onSuccess: () => (paying.value = null) });
 
 const showSettings = ref(false);
 const settingsForm = useForm({ pph_final_basis: props.settings.basis, pph_final_threshold: props.settings.threshold, pph_final_rate: props.settings.rate });

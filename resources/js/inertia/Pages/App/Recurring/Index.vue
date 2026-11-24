@@ -8,6 +8,7 @@ import StatusBadge from '../../../components/StatusBadge.vue';
 import EmptyState from '../../../components/EmptyState.vue';
 import LineItemsEditor from '../../../components/LineItemsEditor.vue';
 import { date, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ templates: Array, monthlyRecurring: Number, clients: Array, projects: Array, intervals: Array, ppnEnabled: Boolean, ppnRate: Number, dueDays: Number });
 
@@ -49,8 +50,27 @@ const save = () => editing.value.id
     ? form.transform((d) => ({ ...d, end_date: d.end_date || null })).put(route('app.recurring.update', editing.value.id), { ...visit, onSuccess: () => (editing.value = null) })
     : form.transform((d) => ({ ...d, end_date: d.end_date || null })).post(route('app.recurring.store'), { ...visit, onSuccess: () => (editing.value = null) });
 const toggle = (tpl) => router.post(route('app.recurring.toggle', tpl.id), {}, visit);
-const issueNow = (tpl) => confirm(`Terbitkan invoice periode berikutnya (${date(tpl.next_issue_date)}) sekarang?`) && router.post(route('app.recurring.issue', tpl.id));
-const destroy = () => confirm('Hapus/hentikan jadwal ini?') && router.delete(route('app.recurring.destroy', editing.value.id), { ...visit, onSuccess: () => (editing.value = null) });
+const issueNow = async (tpl) => {
+    const ok = await confirmDialog({
+        title: 'Terbitkan invoice periode berikutnya sekarang?',
+        message: 'Invoice dibuat dari jadwal ini lebih awal dari tanggal otomatisnya.',
+        icon: 'send',
+        details: [
+            { label: 'Jadwal', value: tpl.title },
+            { label: 'Klien', value: tpl.client },
+            { label: 'Periode', value: date(tpl.next_issue_date) },
+            { label: 'Total tagihan', value: money(tpl.amount), strong: true },
+        ],
+        notes: ['Invoice langsung terbit, dikirim ke email klien, dan tercatat di pembukuan.', 'Jadwal otomatis berikutnya bergeser ke periode setelahnya.'],
+        acknowledge: 'Saya sudah mengecek klien dan nominal tagihan ini.',
+        confirmText: 'Terbitkan sekarang',
+    });
+    if (ok) router.post(route('app.recurring.issue', tpl.id));
+};
+const destroy = async () => {
+    const ok = await confirmDialog({ title: 'Hapus jadwal ini?', message: 'Invoice berikutnya tidak akan dibuat lagi. Invoice yang sudah terbit tetap ada.', tone: 'danger', confirmText: 'Hapus jadwal' });
+    if (ok) router.delete(route('app.recurring.destroy', editing.value.id), { ...visit, onSuccess: () => (editing.value = null) });
+};
 
 // Dibuka dari tab Keuangan project (?project=ID) → langsung isi klien & project.
 onMounted(() => {

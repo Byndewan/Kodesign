@@ -7,6 +7,7 @@ import FormField from '../../../components/FormField.vue';
 import EmptyState from '../../../components/EmptyState.vue';
 import Pagination from '../../../components/Pagination.vue';
 import { date, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({
     expenses: Object, total: Number, byAccount: Array, filters: Object,
@@ -36,7 +37,10 @@ const save = () => {
     const url = editing.value.id ? route('app.accounting.expenses.update', editing.value.id) : route('app.accounting.expenses.store');
     form.post(url, { preserveScroll: true, forceFormData: true, onSuccess: () => (editing.value = null) });
 };
-const destroy = (e) => confirm(`Hapus ${e.number}? Jurnalnya akan dibalik.`) && router.delete(route('app.accounting.expenses.destroy', e.id), { preserveScroll: true });
+const destroy = async (e) => {
+    const ok = await confirmDialog({ title: `Hapus biaya ${e.number}?`, message: `${e.description} · ${money(e.amount)}. Jurnalnya dibalik otomatis.`, tone: 'danger', confirmText: 'Hapus biaya' });
+    if (ok) router.delete(route('app.accounting.expenses.destroy', e.id), { preserveScroll: true });
+};
 const locked = (d) => props.lockDate && d <= props.lockDate;
 
 onMounted(() => {

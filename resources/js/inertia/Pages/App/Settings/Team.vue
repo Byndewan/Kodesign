@@ -5,6 +5,7 @@ import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
 import { initials } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ members: Array, roles: Array });
 
@@ -15,6 +16,32 @@ const create = () => form.post(route('app.team.store'), { onSuccess: () => { for
 const update = (member, data) => router.put(route('app.team.update', member.id), {
     name: member.name, phone: member.phone, role: member.role, is_active: member.is_active, ...data,
 }, { preserveScroll: true });
+
+const roleAccess = {
+    founder: 'Akses penuh, termasuk bagi hasil dan pengelolaan tim.',
+    admin: 'Semua menu kecuali bagi hasil dan pengelolaan tim.',
+    staff: 'Tanpa data keuangan (tagihan, pembukuan, nilai kontrak).',
+};
+const changeRole = async (member, event) => {
+    const role = event.target.value;
+    const label = props.roles.find((r) => r.value === role)?.label ?? role;
+    const ok = await confirmDialog({
+        title: `Ubah peran ${member.name} menjadi ${label}?`,
+        message: roleAccess[role],
+        tone: 'warning',
+        icon: 'shield',
+        confirmText: 'Ubah peran',
+    });
+    if (ok) update(member, { role });
+    else event.target.value = member.role; // batal → pilihan dikembalikan
+};
+const toggleActive = async (member) => {
+    if (member.is_active) {
+        const ok = await confirmDialog({ title: `Nonaktifkan ${member.name}?`, message: 'Akun ini langsung tidak bisa masuk ke panel. Data dan riwayatnya tetap tersimpan, dan bisa diaktifkan lagi kapan saja.', tone: 'danger', icon: 'ban', confirmText: 'Nonaktifkan' });
+        if (!ok) return;
+    }
+    update(member, { is_active: !member.is_active });
+};
 
 const generatePassword = () => {
     const chars = 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -39,10 +66,10 @@ const generatePassword = () => {
                 <p class="truncate font-medium">{{ member.name }} <span v-if="member.is_me" class="text-xs text-fg-subtle">(kamu)</span></p>
                 <p class="truncate text-sm text-fg-muted">{{ member.email }}<template v-if="member.phone"> · {{ member.phone }}</template></p>
             </div>
-            <select :value="member.role" class="admin-input h-8 w-auto py-0 text-sm" @change="update(member, { role: $event.target.value })">
+            <select :value="member.role" class="admin-input h-8 w-auto py-0 text-sm" @change="changeRole(member, $event)">
                 <option v-for="r in roles" :key="r.value" :value="r.value">{{ r.label }}</option>
             </select>
-            <button v-if="!member.is_me" type="button" class="admin-btn h-8 text-xs" :class="member.is_active ? 'admin-btn-secondary' : 'admin-btn-accent'" @click="update(member, { is_active: !member.is_active })">
+            <button v-if="!member.is_me" type="button" class="admin-btn h-8 text-xs" :class="member.is_active ? 'admin-btn-secondary' : 'admin-btn-accent'" @click="toggleActive(member)">
                 {{ member.is_active ? 'Nonaktifkan' : 'Aktifkan' }}
             </button>
         </div>

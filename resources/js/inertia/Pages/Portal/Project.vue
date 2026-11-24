@@ -13,6 +13,7 @@ import ActivityTimeline from '../../components/ActivityTimeline.vue';
 import { date, dateTime, relative } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { listen, reloadSoon } from '../../lib/realtime';
+import { confirmDialog } from '../../lib/confirm';
 
 const props = defineProps({
     project: Object,
@@ -67,8 +68,15 @@ const threadLabels = computed(() => ({
 
 // ---------------------------------------------------------------- aksi
 const approving = ref(null);
-const approve = (milestone) => {
-    if (!window.confirm(t('project.approve_confirm', { title: milestone.title }))) return;
+const approve = async (milestone) => {
+    const ok = await confirmDialog({
+        title: t('project.approve_title'),
+        message: t('project.approve_confirm', { title: milestone.title }),
+        notes: [t('project.approve_note')],
+        icon: 'check-circle',
+        confirmText: t('project.approve_button'),
+    });
+    if (!ok) return;
     approving.value = milestone.id;
     router.post(route('portal.milestones.approve', milestone.id), {}, { preserveScroll: true, onFinish: () => (approving.value = null) });
 };
@@ -303,7 +311,7 @@ onBeforeUnmount(() => stop());
             </div>
         </form>
         <template #footer>
-            <button type="button" class="admin-btn admin-btn-ghost" @click="showRequestForm = false">✕</button>
+            <button type="button" class="admin-btn admin-btn-ghost" @click="showRequestForm = false">{{ t('dialog.cancel') }}</button>
             <button type="submit" form="request-form" class="admin-btn admin-btn-accent" :disabled="requestForm.processing"><AppIcon name="send" class="size-4" /> {{ t('request.submit') }}</button>
         </template>
     </AppModal>

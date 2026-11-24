@@ -101,6 +101,21 @@ class Invoice extends Model
         return max(0, (int) $this->total - (int) $this->amount_paid);
     }
 
+    /** Total bukti bayar dari klien yang masih menunggu verifikasi tim. */
+    public function pendingAmount(): int
+    {
+        // Tanpa ORDER BY (relasi payments() memakai latest) agar aman di MySQL ONLY_FULL_GROUP_BY.
+        return (int) Payment::query()->where('invoice_id', $this->id)
+            ->where('status', PaymentStatus::Pending->value)
+            ->sum('amount');
+    }
+
+    /** Sisa tagihan yang belum dibayar maupun belum dikirim buktinya. */
+    public function unclaimedBalance(): int
+    {
+        return max(0, $this->balance() - $this->pendingAmount());
+    }
+
     public function isOverdue(): bool
     {
         return $this->status->isOutstanding() && $this->due_date->lt(today());

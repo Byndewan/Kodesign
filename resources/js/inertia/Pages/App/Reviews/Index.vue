@@ -1,6 +1,7 @@
 <script setup>
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import StatusBadge from '../../../components/StatusBadge.vue';
 import EmptyState from '../../../components/EmptyState.vue';
@@ -19,7 +20,10 @@ const badges = {
 const filter = ref(props.status);
 watch(filter, (status) => router.get(route('app.reviews.index'), { status }, { preserveState: true, replace: true }));
 const visit = { preserveScroll: true };
-const publish = (r) => router.post(route('app.reviews.publish', r.id), {}, visit);
+const publish = async (r) => {
+    const ok = await confirmDialog({ title: 'Tampilkan ulasan ini di website?', message: 'Ulasan langsung tampil sebagai testimoni di situs publik. Bisa disembunyikan lagi kapan saja.', icon: 'globe', confirmText: 'Tampilkan' });
+    if (ok) router.post(route('app.reviews.publish', r.id), {}, visit);
+};
 const hide = (r) => router.post(route('app.reviews.hide', r.id), {}, visit);
 
 let stop = () => {};

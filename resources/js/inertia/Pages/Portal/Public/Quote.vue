@@ -72,7 +72,7 @@ const state = computed(() => props.quote.status.value);
             <FormField v-else v-model="form.reason" type="textarea" :rows="3" :label="t('quote.decline_reason')" maxlength="1000" />
         </form>
         <template #footer>
-            <button type="button" class="admin-btn admin-btn-ghost" @click="mode = null">✕</button>
+            <button type="button" class="admin-btn admin-btn-ghost" @click="mode = null">{{ t('dialog.cancel') }}</button>
             <button type="submit" form="quote-respond" class="admin-btn" :class="mode === 'accept' ? 'admin-btn-accent' : 'admin-btn-danger'" :disabled="form.processing">
                 {{ mode === 'accept' ? t('quote.accept') : t('quote.decline') }}
             </button>

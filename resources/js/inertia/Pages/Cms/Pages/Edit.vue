@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import SchemaForm from '../../../components/schema/SchemaForm.vue';
@@ -23,7 +24,10 @@ useSortable(list, { list: items, url: route('admin.sections.reorder', props.page
 const visit = { preserveScroll: true };
 const toggle = (s) => router.patch(route('admin.sections.toggle', s.id), {}, visit);
 const duplicate = (s) => router.post(route('admin.sections.duplicate', s.id));
-const destroy = (s) => confirm(`Hapus section "${s.name}"?`) && router.delete(route('admin.sections.destroy', s.id), visit);
+const destroy = async (s) => {
+    const ok = await confirmDialog({ title: `Hapus section "${s.name}"?`, message: 'Section langsung hilang dari halaman di website.', tone: 'danger', confirmText: 'Hapus section' });
+    if (ok) router.delete(route('admin.sections.destroy', s.id), visit);
+};
 
 const showAdd = ref(false);
 const q = ref('');

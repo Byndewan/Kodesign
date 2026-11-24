@@ -5,6 +5,7 @@ import { Head, router } from '@inertiajs/vue3';
 import AppIcon from '../../components/AppIcon.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import { initials } from '../../lib/format';
+import { confirmDialog } from '../../lib/confirm';
 import { connection, listen, presence, privateChannel, reloadSoon } from '../../lib/realtime';
 
 const props = defineProps({ conversations: Array, selected: String });
@@ -241,7 +242,8 @@ async function setStatus(status) {
     }
 }
 async function destroy() {
-    if (!window.confirm('Hapus percakapan ini beserta semua pesan & lampirannya? Tindakan ini tidak bisa dibatalkan.')) return;
+    const ok = await confirmDialog({ title: 'Hapus percakapan ini?', message: 'Semua pesan & lampirannya ikut terhapus. Tindakan ini tidak bisa dibatalkan.', tone: 'danger', confirmText: 'Hapus percakapan' });
+    if (!ok) return;
     const id = selectedId.value;
     try {
         await request(route('admin.chat.destroy', id), { method: 'DELETE' });

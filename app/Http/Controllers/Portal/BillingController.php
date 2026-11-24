@@ -14,6 +14,7 @@ use App\Models\PaymentAccount;
 use App\Models\Quote;
 use App\Services\Billing\BillingService;
 use App\Services\Billing\PdfRenderer;
+use App\Support\Money;
 use App\Support\PresentBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -53,11 +54,15 @@ class BillingController extends Controller
     {
         $this->authorizeInvoice($request, $invoice);
         $invoice->load(['project', 'payments.account']);
+        $pending = (int) $invoice->payments->filter(fn ($p) => $p->status === PaymentStatus::Pending)->sum('amount');
 
         return Inertia::render('Portal/Billing/Invoice', [
             'invoice' => PresentBilling::invoice($invoice, forClient: true),
             'payments' => $invoice->payments->map(fn ($p) => PresentBilling::payment($p, forClient: true))->all(),
-            'hasPending' => $invoice->payments->contains(fn ($p) => $p->status === PaymentStatus::Pending),
+            'hasPending' => $pending > 0,
+            'pendingAmount' => $pending,
+            // Yang masih boleh dikirim buktinya: sisa tagihan dikurangi bukti yang menunggu verifikasi.
+            'payableAmount' => $invoice->status->isOutstanding() ? max(0, $invoice->balance() - $pending) : 0,
             'accounts' => $invoice->status->isOutstanding()
                 ? PaymentAccount::query()->active()->get()->map(fn ($a) => PresentBilling::account($a, forClient: true))->all()
                 : [],
@@ -79,15 +84,24 @@ class BillingController extends Controller
     {
         $this->authorizeInvoice($request, $invoice);
 
+        // Batas nominal = sisa tagihan dikurangi bukti yang masih diverifikasi. Ditampilkan di kolom
+        // nominal (bukan toast) agar salah ketik (mis. kelebihan satu nol) langsung terlihat.
+        // Bila 0, BillingService yang menolak dengan pesan "sudah terkirim".
+        $payable = $invoice->unclaimedBalance();
+        $locale = app()->getLocale();
+        $amountRules = ['required', 'integer', 'min:1', 'max:'.($payable > 0 ? $payable : 100000000000)];
+
         $data = $request->validate([
-            'amount' => ['required', 'integer', 'min:1', 'max:100000000000'],
+            'amount' => $amountRules,
             'method' => ['required', Rule::enum(PaymentMethod::class)],
             'payment_account_id' => ['nullable', Rule::exists('payment_accounts', 'id')->where('is_active', true)],
             'paid_at' => ['required', 'date', 'before_or_equal:today', 'after:'.now()->subYear()->toDateString()],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'proof' => ['required', 'file', 'mimes:'.BillingService::PROOF_MIMES, 'max:'.BillingService::PROOF_MAX_KB],
-        ], [], [
+        ], [
+            'amount.max' => __('portal.billing.amount_over', ['max' => Money::format($payable, $locale)]),
+        ], [
             'amount' => __('portal.billing.amount_paid'),
             'paid_at' => __('portal.billing.paid_at'),
             'proof' => __('portal.billing.proof'),

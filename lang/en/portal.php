@@ -1,6 +1,15 @@
 <?php
 
 return [
+    'dialog' => [
+        'cancel' => 'Cancel',
+        'confirm' => 'Yes, continue',
+        'success' => 'Success',
+        'error' => 'Failed',
+        'info' => 'Info',
+        'fix_errors' => 'Some fields need fixing. Check the fields marked in red.',
+        'close' => 'Close',
+    ],
     'nav' => [
         'dashboard' => 'Dashboard',
         'projects' => 'My projects',
@@ -71,6 +80,9 @@ return [
         'milestones' => 'Project milestones',
         'approve' => 'Approve this milestone',
         'approve_confirm' => 'Approve milestone ":title"? The team will move on to the next stage.',
+        'approve_title' => 'Approve this milestone?',
+        'approve_button' => 'Yes, approve',
+        'approve_note' => 'Approval cannot be undone from the portal. If something still needs fixing, send a revision request first.',
         'approved' => 'Milestone approved. Thank you!',
         'tasks' => 'Tasks',
         'no_milestones' => 'Project milestones will appear here.',
@@ -193,6 +205,11 @@ return [
         'confirm' => 'I have paid',
         'confirm_title' => 'Confirm payment',
         'amount_paid' => 'Amount transferred',
+        'to_pay' => 'Amount due',
+        'amount_over' => 'The amount is more than what is due (max :max). Please check the number of zeros.',
+        'amount_partial' => 'Partial payment: the remaining :remaining stays due.',
+        'amount_exact' => 'The amount matches what is due.',
+        'use_full' => 'Use :amount',
         'method' => 'Method',
         'to_account' => 'To account',
         'paid_at' => 'Transfer date',
@@ -211,7 +228,14 @@ return [
         'amount_too_high' => 'The amount exceeds the balance due (max :max).',
         'void_note' => 'This invoice has been cancelled.',
         'paid_note' => 'Paid in full. Thank you!',
-        'pending_note' => 'A payment is being verified.',
+        'pay_confirm_title' => 'Send proof of payment?',
+        'pay_confirm_message' => 'Make sure the details below match your transfer receipt exactly. Our team will check them against the bank statement.',
+        'pay_confirm_ack' => 'The amount and date match my transfer receipt.',
+        'pay_confirm_button' => 'Send proof',
+        'pending_note' => 'A payment of :amount is being verified. Balance not yet covered by a proof: :remaining.',
+        'pending_full_note' => 'We have received your proof of payment and are verifying it. No need to send it again.',
+        'already_pending' => 'A proof of payment for the full balance has already been sent and is being verified. No need to send it again.',
+        'amount_too_high_pending' => 'The amount exceeds the balance not yet covered by a proof (max :max). A payment of :pending is being verified.',
     ],
     'invoice_status' => [
         'sent' => 'Unpaid',

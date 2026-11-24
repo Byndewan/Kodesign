@@ -2,6 +2,7 @@
 // Form CMS generik dari skema Field (project portfolio, testimoni, founder).
 import { computed } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import SchemaForm from '../../../components/schema/SchemaForm.vue';
 import LocaleTabs from '../../../components/schema/LocaleTabs.vue';
@@ -17,7 +18,10 @@ const backLabel = { projects: 'Portfolio', testimonials: 'Testimoni', founders: 
 const save = () => (editing.value
     ? form.put(props.routes.update, { preserveScroll: true })
     : form.post(props.routes.store, { preserveScroll: true }));
-const destroy = () => confirm('Hapus data ini? Tidak bisa dibatalkan.') && router.delete(props.routes.destroy);
+const destroy = async () => {
+    const ok = await confirmDialog({ title: 'Hapus data ini?', message: 'Tindakan ini tidak bisa dibatalkan.', tone: 'danger', confirmText: 'Hapus' });
+    if (ok) router.delete(props.routes.destroy);
+};
 
 // Ctrl/Cmd + S untuk menyimpan.
 const onKey = (e) => {

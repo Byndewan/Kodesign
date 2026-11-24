@@ -445,14 +445,29 @@ class BillingService
         if ($invoice->client_id !== $client->id) {
             abort(404);
         }
-        if (! $invoice->status->isOutstanding()) {
-            throw new BillingException(__('portal.billing.not_payable'));
-        }
-        if ((int) $data['amount'] > $invoice->balance()) {
-            throw new BillingException(__('portal.billing.amount_too_high', ['max' => Money::format($invoice->balance(), app()->getLocale())]));
-        }
+        // Dikunci per invoice: dua kiriman bersamaan (klik ganda, dua tab) tidak bisa sama-sama lolos.
+        $payment = DB::transaction(function () use ($invoice, $client, $data, $proof) {
+            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if (! $locked->status->isOutstanding()) {
+                throw new BillingException(__('portal.billing.not_payable'));
+            }
 
-        $payment = $this->newPayment($invoice, $data, $client, $proof);
+            // Bukti yang masih menunggu verifikasi sudah "mengklaim" sebagian sisa tagihan.
+            $pending = $locked->pendingAmount();
+            $available = max(0, $locked->balance() - $pending);
+            $locale = app()->getLocale();
+
+            if ($available === 0) {
+                throw new BillingException(__('portal.billing.already_pending'));
+            }
+            if ((int) $data['amount'] > $available) {
+                throw new BillingException($pending > 0
+                    ? __('portal.billing.amount_too_high_pending', ['max' => Money::format($available, $locale), 'pending' => Money::format($pending, $locale)])
+                    : __('portal.billing.amount_too_high', ['max' => Money::format($available, $locale)]));
+            }
+
+            return $this->newPayment($locked, $data, $client, $proof);
+        });
 
         ActivityLog::billing($invoice, 'payment.submitted', 'Bukti pembayaran '.Money::format($payment->amount)." untuk {$invoice->number} diunggah klien", false, $payment);
 

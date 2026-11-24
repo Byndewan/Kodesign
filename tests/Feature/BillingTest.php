@@ -289,9 +289,9 @@ class BillingTest extends TestCase
                 ->where('invoice.balance', 9_000_000)->has('accounts', 1)->where('invoice.status.label', 'Belum dibayar'));
         $this->get(route('portal.invoices.pdf', $invoice))->assertOk()->assertHeader('Content-Type', 'application/pdf');
 
-        // Bukti melebihi sisa tagihan ditolak; bukti wajib.
-        $this->post(route('portal.invoices.pay', $invoice), ['amount' => 9_000_001, 'method' => 'bank', 'paid_at' => today()->toDateString(), 'proof' => UploadedFile::fake()->image('bukti.png')])
-            ->assertSessionHas('error');
+        // Bukti melebihi sisa tagihan ditolak di kolom nominal (salah ketik nol terlihat jelas); bukti wajib.
+        $this->post(route('portal.invoices.pay', $invoice), ['amount' => 90_000_000, 'method' => 'bank', 'paid_at' => today()->toDateString(), 'proof' => UploadedFile::fake()->image('bukti.png')])
+            ->assertSessionHasErrors(['amount' => __('portal.billing.amount_over', ['max' => 'Rp 9.000.000'])]);
         $this->post(route('portal.invoices.pay', $invoice), ['amount' => 1_000, 'method' => 'bank', 'paid_at' => today()->toDateString()])
             ->assertSessionHasErrors('proof');
 
@@ -394,6 +394,34 @@ class BillingTest extends TestCase
         ]);
         $this->actingAs($this->founder, 'web')->post(route('app.invoices.void', $invoice), ['reason' => 'Batal'])->assertSessionHas('status');
         $this->assertSame(0, Payment::query()->where('status', 'pending')->count());
+    }
+
+    public function test_client_cannot_send_proof_twice_for_the_same_balance(): void
+    {
+        $invoice = $this->issuedInvoice(); // 9 jt
+        $client = $invoice->client;
+        $pay = fn (int $amount) => $this->actingAs($client, 'client')->post(route('portal.invoices.pay', $invoice), [
+            'amount' => $amount, 'method' => 'bank', 'paid_at' => today()->toDateString(), 'proof' => UploadedFile::fake()->image('bukti.png'),
+        ]);
+
+        // Sebagian dikirim (3 jt) → yang masih bisa dikirim tinggal 6 jt.
+        $pay(3_000_000)->assertSessionHas('status');
+        $this->get(route('portal.invoices.show', $invoice))->assertOk()->assertInertia(fn (Assert $page) => $page
+            ->where('hasPending', true)->where('pendingAmount', 3_000_000)->where('payableAmount', 6_000_000));
+        $pay(6_000_001)->assertSessionHasErrors(['amount' => __('portal.billing.amount_over', ['max' => 'Rp 6.000.000'])]);
+        $this->assertSame(1, Payment::query()->count());
+
+        // Sisanya dikirim → lunas menunggu verifikasi; kiriman ulang (klik ganda / lupa) ditolak.
+        $pay(6_000_000)->assertSessionHas('status');
+        $this->get(route('portal.invoices.show', $invoice))->assertInertia(fn (Assert $page) => $page->where('payableAmount', 0));
+        $pay(6_000_000)->assertSessionHas('error', __('portal.billing.already_pending'));
+        $this->assertSame(2, Payment::query()->count());
+
+        // Bukti ditolak tim → klien boleh mengirim ulang sejumlah yang ditolak.
+        $rejected = Payment::query()->where('amount', 6_000_000)->firstOrFail();
+        $this->actingAs($this->founder, 'web')->post(route('app.payments.reject', $rejected), ['reason' => 'Double input'])->assertSessionHas('status');
+        $this->actingAs($client, 'client')->get(route('portal.invoices.show', $invoice))->assertInertia(fn (Assert $page) => $page->where('payableAmount', 6_000_000));
+        $pay(6_000_000)->assertSessionHas('status');
     }
 
     public function test_installments_split_exactly_and_create_drafts(): void

@@ -1,10 +1,12 @@
 <script setup>
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppIcon from '../../../components/AppIcon.vue';
 import FormField from '../../../components/FormField.vue';
 import LineItemsEditor from '../../../components/LineItemsEditor.vue';
 import DocumentItems from '../../../components/DocumentItems.vue';
+import { confirmDialog } from '../../../lib/confirm';
+import { date, money } from '../../../lib/format';
 
 const props = defineProps({
     invoice: Object,
@@ -44,7 +46,63 @@ watch(() => form.client_id, () => {
     if (form.client_project_id && !projectOptions.value.some((p) => p.value === form.client_project_id)) form.client_project_id = null;
 });
 
-const submit = (issue = false) => {
+const editor = ref(null);
+const newTotal = () => (locked.value ? props.invoice.total : editor.value?.total ?? 0);
+
+const confirmIssue = () => {
+    const client = props.clients.find((c) => c.id === form.client_id);
+    const project = props.projects.find((p) => p.id === form.client_project_id);
+    return confirmDialog({
+        title: 'Simpan & kirim invoice ke klien?',
+        message: 'Cek sekali lagi sebelum terkirim. Kesalahan nominal setelah terbit harus dikoreksi lewat revisi atau pembatalan.',
+        icon: 'send',
+        details: [
+            { label: 'Klien', value: client ? client.company || client.name : '—' },
+            { label: 'Dikirim ke', value: client?.email ?? '—' },
+            { label: 'Judul', value: form.title || '—' },
+            project && { label: 'Project', value: project.code },
+            { label: 'Jatuh tempo', value: form.due_date ? date(form.due_date) : '—' },
+            { label: 'Rincian', value: `${form.items.length} item` },
+            { label: 'Total tagihan', value: money(newTotal()), strong: true },
+        ],
+        notesTitle: 'Setelah dikirim:',
+        notes: [
+            'Invoice mendapat nomor resmi dan tidak bisa dihapus lagi, hanya bisa dibatalkan.',
+            'Email + PDF langsung dikirim ke klien dan invoice muncul di portal klien.',
+            'Piutang & pendapatan otomatis tercatat di pembukuan.',
+        ],
+        acknowledge: 'Saya sudah mengecek klien, rincian, dan total invoice ini.',
+        confirmText: 'Simpan & kirim',
+    });
+};
+
+// Invoice yang sudah terbit: perubahan langsung tampil ke klien & mengoreksi pembukuan.
+const confirmRevision = () => {
+    const before = props.invoice.total;
+    const after = newTotal();
+    return confirmDialog({
+        title: 'Simpan perubahan invoice terbit?',
+        message: `${props.invoice.number} sudah dikirim ke klien.`,
+        tone: 'warning',
+        details: [
+            { label: 'Total sebelumnya', value: money(before) },
+            { label: 'Total baru', value: money(after), strong: true },
+            before !== after && { label: 'Selisih', value: `${after > before ? '+' : '−'} ${money(Math.abs(after - before))}` },
+        ],
+        notes: [
+            'Perubahan langsung terlihat di portal & PDF klien (tanpa email ulang).',
+            before !== after ? 'Pembukuan otomatis dikoreksi sesuai total baru.' : null,
+            'Perubahan tercatat di riwayat invoice sebagai revisi.',
+        ],
+        acknowledge: before !== after ? 'Perubahan nominal ini sudah disepakati dengan klien.' : undefined,
+        confirmText: 'Simpan perubahan',
+    });
+};
+
+const submit = async (issue = false) => {
+    if (issue && !(await confirmIssue())) return;
+    if (!issue && issued.value && !locked.value && !(await confirmRevision())) return;
+
     form.issue = issue;
     editing.value
         ? form.put(route('app.invoices.update', props.invoice.id), { preserveScroll: true })
@@ -82,7 +140,7 @@ const submit = (issue = false) => {
             <section class="admin-card p-5">
                 <h2 class="mb-4 font-semibold">Rincian</h2>
                 <DocumentItems v-if="locked" :doc="invoice" show-balance />
-                <LineItemsEditor v-else v-model:items="form.items" v-model:discount="form.discount" v-model:ppn="form.ppn" :errors="form.errors" :ppn-enabled="ppnEnabled || form.ppn" :ppn-rate="ppnEnabled ? ppnRate : invoice?.ppn_rate ?? 0" />
+                <LineItemsEditor v-else ref="editor" v-model:items="form.items" v-model:discount="form.discount" v-model:ppn="form.ppn" :errors="form.errors" :ppn-enabled="ppnEnabled || form.ppn" :ppn-rate="ppnEnabled ? ppnRate : invoice?.ppn_rate ?? 0" />
             </section>
 
             <section class="admin-card grid gap-4 p-5">

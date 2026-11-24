@@ -6,6 +6,7 @@ import FormField from '../../../components/FormField.vue';
 import StatusBadge from '../../../components/StatusBadge.vue';
 import ProgressBar from '../../../components/ProgressBar.vue';
 import { date, dateTime, money } from '../../../lib/format';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({ client: Object, projects: Array, activationUrl: String, invoices: Array, billingStats: Object });
 
@@ -26,9 +27,18 @@ const copyLink = async () => {
     copied.value = true;
     setTimeout(() => (copied.value = false), 2000);
 };
-const resend = () => router.post(route('app.clients.invite', props.client.id), {}, { preserveScroll: true });
-const destroy = () => {
-    if (window.confirm(`Hapus klien ${props.client.name}?`)) router.delete(route('app.clients.destroy', props.client.id));
+const resend = async () => {
+    const ok = await confirmDialog({ title: 'Kirim ulang undangan portal?', message: `Email berisi link aktivasi akun dikirim ke ${props.client.email}.`, icon: 'mail', confirmText: 'Kirim undangan' });
+    if (ok) router.post(route('app.clients.invite', props.client.id), {}, { preserveScroll: true });
+};
+const destroy = async () => {
+    const ok = await confirmDialog({
+        title: `Hapus klien ${props.client.name}?`,
+        message: 'Akses portal klien ikut hilang. Klien yang masih punya project atau riwayat invoice tidak bisa dihapus.',
+        tone: 'danger',
+        confirmText: 'Hapus klien',
+    });
+    if (ok) router.delete(route('app.clients.destroy', props.client.id));
 };
 </script>
 

@@ -1,11 +1,15 @@
 <script setup>
 import { Head, Link, router } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import { dateTime } from '../../../lib/format';
 
 const props = defineProps({ message: Object, lead: Object });
 const toggle = () => router.patch(route('admin.messages.toggle', props.message.id), {}, { preserveScroll: true });
-const destroy = () => confirm('Hapus pesan ini?') && router.delete(route('admin.messages.destroy', props.message.id));
+const destroy = async () => {
+    const ok = await confirmDialog({ title: 'Hapus pesan ini?', message: 'Pesan dihapus permanen.', tone: 'danger', confirmText: 'Hapus pesan' });
+    if (ok) router.delete(route('admin.messages.destroy', props.message.id));
+};
 </script>
 
 <template>

@@ -12,6 +12,7 @@ import FileList from '../../../components/FileList.vue';
 import ActivityTimeline from '../../../components/ActivityTimeline.vue';
 import { date, dateTime, money, moneyShort, relative } from '../../../lib/format';
 import { listen, reloadSoon } from '../../../lib/realtime';
+import { confirmDialog } from '../../../lib/confirm';
 
 const props = defineProps({
     project: Object,
@@ -71,17 +72,28 @@ const copyPortal = async () => {
 };
 const syncSheet = () => router.post(route('app.projects.sync-sheet', props.project.code), {}, visit);
 const publish = () => router.post(route('app.projects.publish', props.project.code));
-const destroyProject = () => {
-    const answer = window.prompt(`Hapus project beserta semua tahapan, permintaan, dan file? Ketik kode project (${props.project.code}) untuk konfirmasi.`);
+const destroyProject = async () => {
+    const answer = await confirmDialog({
+        title: `Hapus project ${props.project.code}?`,
+        message: 'Semua tahapan, pekerjaan, permintaan, dan file project ini ikut terhapus permanen.',
+        tone: 'danger',
+        input: { label: `Ketik ${props.project.code} untuk konfirmasi`, match: props.project.code, placeholder: props.project.code },
+        confirmText: 'Hapus project',
+    });
     if (answer === props.project.code) router.delete(route('app.projects.destroy', props.project.code));
+};
+const requestReview = async () => {
+    const ok = await confirmDialog({ title: 'Minta ulasan dari klien?', message: 'Klien menerima email berisi permintaan ulasan dan bisa mengisinya di portal.', icon: 'star', confirmText: 'Kirim permintaan' });
+    if (ok) router.post(route('app.reviews.request', props.project.code), {}, visit);
 };
 
 // ================================================================ tahapan & pekerjaan
 const milestoneForm = useForm({ title: '', weight: 1, due_date: '' });
 const addMilestone = () => milestoneForm.post(route('app.milestones.store', props.project.code), { ...visit, onSuccess: () => milestoneForm.reset() });
 const updateMilestone = (milestone, data) => router.put(route('app.milestones.update', milestone.id), data, visit);
-const deleteMilestone = (milestone) => {
-    if (window.confirm(`Hapus tahapan "${milestone.title}"?`)) router.delete(route('app.milestones.destroy', milestone.id), visit);
+const deleteMilestone = async (milestone) => {
+    const ok = await confirmDialog({ title: `Hapus tahapan "${milestone.title}"?`, message: 'Pekerjaan di dalamnya tidak ikut terhapus, tapi dipindah ke "Tanpa tahapan".', tone: 'danger', confirmText: 'Hapus tahapan' });
+    if (ok) router.delete(route('app.milestones.destroy', milestone.id), visit);
 };
 const moveMilestone = (index, direction) => {
     const ids = props.milestones.map((m) => m.id);
@@ -100,7 +112,10 @@ const addTask = (milestoneId) => {
 };
 const updateTask = (task, data) => router.put(route('app.tasks.update', task.id), data, visit);
 const toggleTask = (task) => updateTask(task, { status: task.status.value === 'done' ? 'todo' : 'done' });
-const deleteTask = (task) => router.delete(route('app.tasks.destroy', task.id), visit);
+const deleteTask = async (task) => {
+    const ok = await confirmDialog({ title: `Hapus pekerjaan "${task.title}"?`, tone: 'danger', confirmText: 'Hapus' });
+    if (ok) router.delete(route('app.tasks.destroy', task.id), visit);
+};
 
 // ================================================================ permintaan
 const threadLabels = { comments: 'Diskusi dengan klien', placeholder: 'Balas ke klien… (Ctrl+Enter kirim)', send: 'Kirim', you: 'Tim', team: 'Tim' };
@@ -118,8 +133,9 @@ const uploadFiles = () => uploadForm.post(route('app.files.store', props.project
     ...visit, forceFormData: true, onSuccess: () => { uploadForm.reset('files'); if (fileInput.value) fileInput.value.value = ''; },
 });
 const toggleFile = (file) => router.patch(route('app.files.update', file.id), { visible_to_client: !file.visible_to_client }, visit);
-const deleteFile = (file) => {
-    if (window.confirm(`Hapus file "${file.name}"?`)) router.delete(route('app.files.destroy', file.id), visit);
+const deleteFile = async (file) => {
+    const ok = await confirmDialog({ title: `Hapus file "${file.name}"?`, message: file.visible_to_client ? 'File ini juga hilang dari portal klien.' : 'File dihapus permanen.', tone: 'danger', confirmText: 'Hapus file' });
+    if (ok) router.delete(route('app.files.destroy', file.id), visit);
 };
 
 // ================================================================ kabar
@@ -274,7 +290,7 @@ onBeforeUnmount(() => {
                     <h2 class="text-sm font-semibold">Ulasan klien</h2>
                     <p class="mt-1 text-xs text-fg-muted">Diminta otomatis saat status menjadi "Selesai". Ulasan yang diizinkan klien bisa langsung jadi testimoni website.</p>
                     <div class="mt-3 flex flex-wrap gap-2">
-                        <button type="button" class="admin-btn admin-btn-secondary h-8 text-xs" @click="router.post(route('app.reviews.request', project.code), {}, visit)"><AppIcon name="star" class="size-4" /> Minta ulasan</button>
+                        <button type="button" class="admin-btn admin-btn-secondary h-8 text-xs" @click="requestReview"><AppIcon name="star" class="size-4" /> Minta ulasan</button>
                         <Link :href="route('app.reviews.index')" class="admin-btn admin-btn-ghost h-8 text-xs">Lihat ulasan</Link>
                     </div>
                 </section>

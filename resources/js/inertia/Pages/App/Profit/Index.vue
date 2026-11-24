@@ -1,6 +1,7 @@
 <script setup>
 import { computed, ref, watch } from 'vue';
 import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { confirmDialog } from '../../../lib/confirm';
 import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
@@ -100,7 +101,10 @@ const schemeTotal = computed(() => Math.round(schemeForm.members.reduce((t, m) =
 const saveScheme = () => editingScheme.value.id
     ? schemeForm.put(route('app.profit.schemes.update', editingScheme.value.id), { preserveScroll: true, onSuccess: () => (editingScheme.value = null) })
     : schemeForm.post(route('app.profit.schemes.store'), { preserveScroll: true, onSuccess: () => (editingScheme.value = null) });
-const deleteScheme = () => confirm('Hapus skema ini?') && router.delete(route('app.profit.schemes.destroy', editingScheme.value.id), { preserveScroll: true, onSuccess: () => (editingScheme.value = null) });
+const deleteScheme = async () => {
+    const ok = await confirmDialog({ title: 'Hapus skema bagi hasil ini?', message: 'Pembagian yang sudah dibuat dengan skema ini tidak berubah.', tone: 'danger', confirmText: 'Hapus skema' });
+    if (ok) router.delete(route('app.profit.schemes.destroy', editingScheme.value.id), { preserveScroll: true, onSuccess: () => (editingScheme.value = null) });
+};
 const userOptions = computed(() => [{ value: null, label: 'Kas perusahaan (ditahan)' }, ...props.users]);
 </script>
 
