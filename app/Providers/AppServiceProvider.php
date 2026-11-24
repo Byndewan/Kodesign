@@ -49,7 +49,7 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->app->singleton(SectionRegistry::class, fn () => new SectionRegistry(config('kodesign.sections', [])));
+        $this->app->singleton(SectionRegistry::class, fn () => new SectionRegistry(config('codevas.sections', [])));
         $this->app->singleton(Settings::class);
         $this->app->singleton(ImageService::class);
         $this->app->scoped(ContentCache::class);

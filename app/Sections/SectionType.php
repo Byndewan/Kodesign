@@ -11,7 +11,7 @@ use App\Support\Fields\Field;
  * Membuat section baru:
  *  1. Buat class turunan ini di app/Sections
  *  2. Buat view resources/views/sections/{key}/default.blade.php (+ variant lain bila perlu)
- *  3. Daftarkan class di config/kodesign.php → 'sections'
+ *  3. Daftarkan class di config/codevas.php → 'sections'
  */
 abstract class SectionType
 {

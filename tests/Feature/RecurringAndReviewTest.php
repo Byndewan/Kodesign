@@ -60,12 +60,12 @@ class RecurringAndReviewTest extends TestCase
         $recurring = RecurringInvoice::query()->firstOrFail();
 
         // Belum waktunya.
-        $this->artisan('kodesign:billing-daily')->assertSuccessful();
+        $this->artisan('codevas:billing-daily')->assertSuccessful();
         $this->assertSame(0, Invoice::query()->count());
 
         // 1 Desember → terbit & terkirim, judul berperiode, jadwal maju sebulan.
         Carbon::setTestNow('2026-12-01 08:00:00');
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         $invoice = Invoice::query()->firstOrFail();
         $this->assertSame(InvoiceStatus::Sent, $invoice->status);
         $this->assertSame('Maintenance website — Desember 2026', $invoice->title);
@@ -75,12 +75,12 @@ class RecurringAndReviewTest extends TestCase
         Mail::assertQueued(ClientNotification::class, fn ($m) => $m->type === 'invoice');
 
         // Dijalankan ulang di hari yang sama → tidak dobel.
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         $this->assertSame(1, Invoice::query()->count());
 
         // Server mati 2 bulan → periode Jan & Feb terbit susulan, lalu jadwal selesai (lewat tanggal akhir).
         Carbon::setTestNow('2027-03-10 08:00:00');
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         $this->assertSame(3, Invoice::query()->count());
         $this->assertSame(['Desember 2026', 'Januari 2027', 'Februari 2027'], Invoice::query()->orderBy('id')->pluck('period_label')->all());
         $this->assertFalse($recurring->fresh()->is_active);
@@ -186,10 +186,10 @@ class RecurringAndReviewTest extends TestCase
 
         Mail::fake();
         $review->forceFill(['requested_at' => now()->subDays(8)])->save();
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         Mail::assertQueued(ClientNotification::class, fn ($m) => $m->type === 'review_reminder');
         Mail::fake();
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         Mail::assertNotQueued(ClientNotification::class, fn ($m) => $m->type === 'review_reminder');
 
         $before = Testimonial::query()->count();

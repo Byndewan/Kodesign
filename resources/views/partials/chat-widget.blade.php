@@ -4,7 +4,7 @@
 @if ($chatService->enabled())
     @php
         $chatSettings = $settings->resolved('chat');
-        $maxKb = (int) config('kodesign.chat.attachment_max_kb');
+        $maxKb = (int) config('codevas.chat.attachment_max_kb');
         $i18n = trans('chat');
         $i18n['error_file'] = __('chat.error_file', ['size' => (int) ($maxKb / 1024)]);
         $chatConfig = [

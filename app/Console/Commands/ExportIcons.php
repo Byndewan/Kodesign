@@ -8,7 +8,7 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 /** Salin set ikon (app/Support/Icons.php) ke JSON untuk komponen Vue — satu sumber ikon. */
-#[Signature('kodesign:icons')]
+#[Signature('codevas:icons')]
 #[Description('Ekspor set ikon ke resources/js/inertia/icons.json')]
 class ExportIcons extends Command
 {

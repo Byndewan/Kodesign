@@ -11,7 +11,7 @@ use Throwable;
 
 class Settings
 {
-    public const CACHE_KEY = 'kodesign.settings';
+    public const CACHE_KEY = 'codevas.settings';
 
     /** @var array<string, array>|null */
     protected ?array $loaded = null;
@@ -82,7 +82,7 @@ class Settings
 
     public function siteName(): string
     {
-        return (string) ($this->get('general.site_name') ?: config('app.name', 'kodesign'));
+        return (string) ($this->get('general.site_name') ?: config('app.name', 'codevas'));
     }
 
     /** URL logo (terang/gelap) atau null bila tidak ada → tampilkan wordmark. */
@@ -94,7 +94,7 @@ class Settings
             return upload_url($uploaded);
         }
 
-        $file = config($dark ? 'kodesign.logo_dark' : 'kodesign.logo');
+        $file = config($dark ? 'codevas.logo_dark' : 'codevas.logo');
 
         if ($file && is_file(public_path($file))) {
             return asset($file).'?v='.filemtime(public_path($file));

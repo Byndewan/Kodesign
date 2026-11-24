@@ -10,7 +10,7 @@ window.Pusher = Pusher;
  * @param {{ chatToken?: () => string|null }} options
  */
 export function createEcho(mode, options = {}) {
-    const config = window.KodesignRealtime;
+    const config = window.CodevasRealtime;
     if (!config) return null;
 
     const base = {
@@ -66,7 +66,7 @@ export function ping() {
     try {
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return;
-        const ctx = (window.__kodesignAudio ??= new Ctx());
+        const ctx = (window.__codevasAudio ??= new Ctx());
         const now = ctx.currentTime;
         [880, 1320].forEach((freq, i) => {
             const osc = ctx.createOscillator();

@@ -37,9 +37,9 @@ class ProfitSharingTest extends TestCase
         parent::setUp();
         Mail::fake();
         Storage::fake('local');
-        $this->raka = User::factory()->create(['name' => 'Raka', 'email' => 'raka@kodesign.id']);
-        $this->dina = User::factory()->create(['name' => 'Dina', 'email' => 'dina@kodesign.id']);
-        $this->budi = User::factory()->create(['name' => 'Budi', 'email' => 'budi@kodesign.id']);
+        $this->raka = User::factory()->create(['name' => 'Raka', 'email' => 'raka@codevas.id']);
+        $this->dina = User::factory()->create(['name' => 'Dina', 'email' => 'dina@codevas.id']);
+        $this->budi = User::factory()->create(['name' => 'Budi', 'email' => 'budi@codevas.id']);
         $this->actingAs($this->raka, 'web');
     }
 
@@ -126,8 +126,8 @@ class ProfitSharingTest extends TestCase
         $this->post(route('app.profit.approve', $distribution))->assertSessionHas('status');
         $this->assertSame(14_320_000, $this->balance('profit_share_payable'));
         $this->assertSame(-14_320_000, $this->balance('profit_distribution'));
-        Mail::assertQueued(TeamNotification::class, fn ($mail) => $mail->hasTo('dina@kodesign.id') && str_contains($mail->title, '5.370.000'));
-        Mail::assertNotQueued(TeamNotification::class, fn ($mail) => $mail->hasTo('raka@kodesign.id') && str_contains($mail->title, '3.580.000'));
+        Mail::assertQueued(TeamNotification::class, fn ($mail) => $mail->hasTo('dina@codevas.id') && str_contains($mail->title, '5.370.000'));
+        Mail::assertNotQueued(TeamNotification::class, fn ($mail) => $mail->hasTo('raka@codevas.id') && str_contains($mail->title, '3.580.000'));
 
         // Setelah disetujui, usulan berikutnya untuk project yang sama = 0 (tidak dobel).
         $again = $this->getJson(route('app.profit.preview', ['basis' => 'project', 'client_project_id' => $project->id]))->json();

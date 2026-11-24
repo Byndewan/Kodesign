@@ -7,7 +7,7 @@ export const connection = reactive({ state: 'idle', connected: false });
 let echoPromise = null;
 
 export function getEcho() {
-    if (!window.KodesignRealtime) return Promise.resolve(null);
+    if (!window.CodevasRealtime) return Promise.resolve(null);
 
     echoPromise ??= import('../../realtime')
         .then((realtime) => {
@@ -74,7 +74,7 @@ export const presence = reactive({ ready: false, ids: [], visitors: 0 });
 let presenceJoined = false;
 
 export function joinPresence() {
-    if (presenceJoined || !window.KodesignRealtime?.presence) return;
+    if (presenceJoined || !window.CodevasRealtime?.presence) return;
     presenceJoined = true;
 
     getEcho().then((conn) => {
@@ -85,7 +85,7 @@ export function joinPresence() {
             presence.visitors = [...members.values()].filter((m) => m?.type === 'visitor').length;
             presence.ready = true;
         };
-        conn.echo.join(window.KodesignRealtime.presence)
+        conn.echo.join(window.CodevasRealtime.presence)
             .here((list) => {
                 members.clear();
                 list.forEach((m) => m?.id && members.set(String(m.id), m));

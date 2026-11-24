@@ -63,8 +63,8 @@ class AboutSection extends SectionType
                 'en' => 'A small studio with big quality standards',
             ],
             'body' => [
-                'id' => '<p>kodesign adalah studio digital yang fokus pada desain dan pengembangan produk. Kami percaya produk yang baik lahir dari pemahaman yang dalam tentang pengguna, proses yang transparan, dan perhatian pada detail.</p><p>Dari riset, desain antarmuka, hingga pengembangan dan peluncuran, kami bekerja sebagai partner yang ikut memikirkan tujuan bisnis kamu.</p>',
-                'en' => '<p>kodesign is a digital studio focused on product design and development. We believe great products come from a deep understanding of users, a transparent process, and attention to detail.</p><p>From research and interface design to development and launch, we work as a partner who cares about your business goals.</p>',
+                'id' => '<p>codevas adalah studio digital yang fokus pada desain dan pengembangan produk. Kami percaya produk yang baik lahir dari pemahaman yang dalam tentang pengguna, proses yang transparan, dan perhatian pada detail.</p><p>Dari riset, desain antarmuka, hingga pengembangan dan peluncuran, kami bekerja sebagai partner yang ikut memikirkan tujuan bisnis kamu.</p>',
+                'en' => '<p>codevas is a digital studio focused on product design and development. We believe great products come from a deep understanding of users, a transparent process, and attention to detail.</p><p>From research and interface design to development and launch, we work as a partner who cares about your business goals.</p>',
             ],
             'stats' => [
                 ['value' => '50+', 'label' => ['id' => 'Project selesai', 'en' => 'Projects delivered']],

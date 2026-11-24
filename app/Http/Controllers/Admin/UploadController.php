@@ -16,8 +16,8 @@ class UploadController extends Controller
                 'required',
                 'file',
                 'image',
-                'mimes:'.implode(',', config('kodesign.uploads.mimes')),
-                'max:'.config('kodesign.uploads.max_kb'),
+                'mimes:'.implode(',', config('codevas.uploads.mimes')),
+                'max:'.config('codevas.uploads.max_kb'),
                 'dimensions:max_width=6000,max_height=6000',
             ],
         ], [], ['file' => 'gambar']);

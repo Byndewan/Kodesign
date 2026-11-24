@@ -34,7 +34,7 @@ export function ensureShape(fields, values) {
         const current = values[field.name];
         if (field.translatable) {
             if (current === null || typeof current !== 'object' || Array.isArray(current)) {
-                values[field.name] = typeof current === 'string' && current !== '' ? { [window.KodesignDefaultLocale ?? 'id']: current } : {};
+                values[field.name] = typeof current === 'string' && current !== '' ? { [window.CodevasDefaultLocale ?? 'id']: current } : {};
             }
         } else if (field.type === 'repeater') {
             if (!Array.isArray(current)) values[field.name] = [];

@@ -61,7 +61,7 @@ class BillingSettings
             return $this->values;
         }
 
-        $stored = Cache::rememberForever('kodesign.billing', fn () => Setting::query()->where('key', self::KEY)->value('value') ?? []);
+        $stored = Cache::rememberForever('codevas.billing', fn () => Setting::query()->where('key', self::KEY)->value('value') ?? []);
 
         return $this->values = array_merge($this->defaults(), is_array($stored) ? array_filter($stored, fn ($v) => $v !== null) : []);
     }
@@ -76,7 +76,7 @@ class BillingSettings
     {
         $data = array_intersect_key($values, $this->defaults());
         Setting::query()->updateOrCreate(['key' => self::KEY], ['value' => $data]);
-        Cache::forget('kodesign.billing');
+        Cache::forget('codevas.billing');
         $this->values = null;
     }
 

@@ -91,7 +91,7 @@ class AccountingTest extends TestCase
 
     public function test_invoice_and_payment_post_balanced_journals_with_project_tags(): void
     {
-        $bca = PaymentAccount::query()->create(['type' => 'bank', 'provider' => 'BCA', 'account_name' => 'Kodesign', 'account_number' => '123-456-7890']);
+        $bca = PaymentAccount::query()->create(['type' => 'bank', 'provider' => 'BCA', 'account_name' => 'Codevas', 'account_number' => '123-456-7890']);
         $ledgerBca = app(Ledger::class)->ledgerFor($bca);
         $this->assertTrue($ledgerBca->is_cash);
         $this->assertSame('Bank BCA 7890', $ledgerBca->name);
@@ -114,7 +114,7 @@ class AccountingTest extends TestCase
 
         // Idempoten: sinkron ulang tidak menambah jurnal.
         $count = JournalEntry::query()->count();
-        $this->artisan('kodesign:ledger-sync')->assertSuccessful();
+        $this->artisan('codevas:ledger-sync')->assertSuccessful();
         $this->assertSame($count, JournalEntry::query()->count());
     }
 

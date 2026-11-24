@@ -134,7 +134,7 @@ class ChatTest extends TestCase
         $this->assertCount(1, $this->broadcasted(ChatConversationChanged::class));
 
         // Admin offline → email notifikasi ke admin.
-        Mail::assertSent(NewChatMessageMail::class, fn ($mail) => $mail->hasTo('hello@kodesign.id'));
+        Mail::assertSent(NewChatMessageMail::class, fn ($mail) => $mail->hasTo('hello@codevas.id'));
     }
 
     public function test_honeypot_blocks_bots(): void
@@ -378,7 +378,7 @@ class ChatTest extends TestCase
 
         $this->assertStringContainsString('data-live="header"', $html);
         $this->assertStringContainsString('data-live="section-', $html);
-        $this->assertStringContainsString('window.KodesignRealtime = JSON.parse', $html);
+        $this->assertStringContainsString('window.CodevasRealtime = JSON.parse', $html);
         $this->assertStringContainsString('test-key', $html);
         $this->assertStringNotContainsString('test-secret', $html);
 
@@ -397,7 +397,7 @@ class ChatTest extends TestCase
     {
         config(['broadcasting.default' => 'null']);
 
-        $this->get('/id')->assertOk()->assertSee('window.KodesignRealtime = null', false);
+        $this->get('/id')->assertOk()->assertSee('window.CodevasRealtime = null', false);
         $this->startChat();
         $this->postJson('/realtime/auth', ['socket_id' => '1.1', 'channel_name' => 'presence-online'])->assertNotFound();
     }

@@ -59,8 +59,8 @@ class HeroSection extends SectionType
             ],
             'highlight' => ['id' => 'produk digital', 'en' => 'digital products'],
             'subtitle' => [
-                'id' => 'kodesign membantu brand dan startup mengubah ide menjadi website, aplikasi, dan sistem yang rapi, cepat, dan mudah digunakan.',
-                'en' => 'kodesign helps brands and startups turn ideas into websites, apps, and systems that are clean, fast, and easy to use.',
+                'id' => 'codevas membantu brand dan startup mengubah ide menjadi website, aplikasi, dan sistem yang rapi, cepat, dan mudah digunakan.',
+                'en' => 'codevas helps brands and startups turn ideas into websites, apps, and systems that are clean, fast, and easy to use.',
             ],
             'primary_cta' => ['label' => ['id' => 'Lihat Project', 'en' => 'View Projects'], 'url' => '#projects'],
             'secondary_cta' => ['label' => ['id' => 'Hubungi Kami', 'en' => 'Contact Us'], 'url' => '#contact'],

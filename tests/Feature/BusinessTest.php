@@ -141,7 +141,7 @@ class BusinessTest extends TestCase
 
         $this->assertSame(LeadStage::Won, $lead->stage);
         $this->assertSame($project->id, $lead->client_project_id);
-        $this->assertMatchesRegularExpression('/^KD-\d{4}-001$/', $project->code);
+        $this->assertMatchesRegularExpression('/^CDV-\d{4}-001$/', $project->code);
         $this->assertSame(ClientProjectStatus::Planning, $project->status);
         $this->assertSame(5, $project->milestones()->count());
         $this->assertFalse($client->isActivated());
@@ -390,7 +390,7 @@ class BusinessTest extends TestCase
 
     public function test_client_email_is_rendered_in_client_language(): void
     {
-        $mail = new ClientNotification('invite', ['name' => 'John', 'project' => 'App', 'site' => 'kodesign'], 'https://example.test/activate', null, 'en');
+        $mail = new ClientNotification('invite', ['name' => 'John', 'project' => 'App', 'site' => 'codevas'], 'https://example.test/activate', null, 'en');
         $html = $mail->render();
 
         $this->assertStringContainsString('Hi John,', $html);
@@ -416,15 +416,15 @@ class BusinessTest extends TestCase
     {
         $this->actingAs($this->founder, 'web');
 
-        $this->post(route('app.team.store'), ['name' => 'Dina', 'email' => 'dina@kodesign.id', 'role' => 'founder', 'password' => 'pendek'])->assertSessionHasErrors('password');
-        $this->post(route('app.team.store'), ['name' => 'Dina', 'email' => 'dina@kodesign.id', 'role' => 'founder', 'password' => 'rahasia123'])->assertSessionHasNoErrors();
-        $dina = User::query()->where('email', 'dina@kodesign.id')->firstOrFail();
+        $this->post(route('app.team.store'), ['name' => 'Dina', 'email' => 'dina@codevas.id', 'role' => 'founder', 'password' => 'pendek'])->assertSessionHasErrors('password');
+        $this->post(route('app.team.store'), ['name' => 'Dina', 'email' => 'dina@codevas.id', 'role' => 'founder', 'password' => 'rahasia123'])->assertSessionHasNoErrors();
+        $dina = User::query()->where('email', 'dina@codevas.id')->firstOrFail();
 
         $this->put(route('app.team.update', $this->founder), ['name' => 'Raka', 'role' => 'founder', 'is_active' => false])->assertSessionHas('error');
         $this->put(route('app.team.update', $dina), ['name' => 'Dina', 'role' => 'admin', 'is_active' => false])->assertSessionHasNoErrors();
 
         auth('web')->logout();
-        $this->post('/admin/login', ['email' => 'dina@kodesign.id', 'password' => 'rahasia123'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['email' => 'dina@codevas.id', 'password' => 'rahasia123'])->assertSessionHasErrors('email');
         $this->assertGuest();
 
         // Sesi yang masih ada langsung diputus saat akun dinonaktifkan.

@@ -60,7 +60,7 @@ class Realtime
             return null;
         }
 
-        $config = config('kodesign.realtime');
+        $config = config('codevas.realtime');
         $scheme = $config['scheme'] ?: 'https';
 
         return [

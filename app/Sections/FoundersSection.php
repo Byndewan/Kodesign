@@ -49,7 +49,7 @@ class FoundersSection extends SectionType
     {
         return [
             'eyebrow' => ['id' => 'Founder', 'en' => 'Founders'],
-            'title' => ['id' => 'Orang di balik kodesign', 'en' => 'The people behind kodesign'],
+            'title' => ['id' => 'Orang di balik codevas', 'en' => 'The people behind codevas'],
             'subtitle' => [
                 'id' => 'Kami menggabungkan desain, teknologi, dan strategi untuk membangun produk yang berdampak.',
                 'en' => 'We combine design, technology, and strategy to build products that make an impact.',

@@ -102,10 +102,10 @@ class ClientProject extends Model
 
     // ---------------------------------------------------------------- logika
 
-    /** Kode unik berurutan per bulan: KD-2611-001. */
+    /** Kode unik berurutan per bulan: CDV-2611-001. */
     public static function nextCode(): string
     {
-        $prefix = 'KD-'.now()->format('ym').'-';
+        $prefix = 'CDV-'.now()->format('ym').'-';
         $last = static::query()->where('code', 'like', $prefix.'%')->orderByDesc('code')->value('code');
         $number = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
 

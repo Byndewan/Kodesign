@@ -136,7 +136,7 @@ const toggle = (a) => router.post(route('app.billing.accounts.update', a.id), {
     <AppModal :show="editing !== null" :title="editing?.id ? 'Edit rekening' : 'Tambah rekening'" @close="editing = null">
         <form id="account-form" class="grid grid-cols-1 gap-4 sm:grid-cols-2" @submit.prevent="saveAccount">
             <FormField v-model="account.type" type="select" label="Jenis" :options="methods" />
-            <FormField v-model="account.provider" :label="account.type === 'qris' ? 'Nama' : account.type === 'bank' ? 'Bank' : 'E-wallet'" :placeholder="account.type === 'bank' ? 'BCA, Mandiri…' : account.type === 'ewallet' ? 'GoPay, OVO, DANA…' : 'QRIS kodesign'" :error="account.errors.provider" required />
+            <FormField v-model="account.provider" :label="account.type === 'qris' ? 'Nama' : account.type === 'bank' ? 'Bank' : 'E-wallet'" :placeholder="account.type === 'bank' ? 'BCA, Mandiri…' : account.type === 'ewallet' ? 'GoPay, OVO, DANA…' : 'QRIS codevas'" :error="account.errors.provider" required />
             <template v-if="account.type !== 'qris'">
                 <FormField v-model="account.account_number" :label="account.type === 'bank' ? 'Nomor rekening' : 'Nomor HP / akun'" :error="account.errors.account_number" required />
                 <FormField v-model="account.account_name" label="Atas nama" :error="account.errors.account_name" required />

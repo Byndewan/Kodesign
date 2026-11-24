@@ -46,7 +46,7 @@ const copyRedirect = async () => {
             <div>
                 <h3 class="text-sm font-semibold">Langkah penyiapan (sekali saja)</h3>
                 <ol class="mt-3 list-decimal space-y-2 pl-5 text-sm text-fg-muted">
-                    <li>Buka <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-accent hover:underline">Google Cloud Console</a> dengan akun Google kodesign, lalu buat project baru.</li>
+                    <li>Buka <a href="https://console.cloud.google.com/" target="_blank" rel="noopener" class="text-accent hover:underline">Google Cloud Console</a> dengan akun Google codevas, lalu buat project baru.</li>
                     <li>Di <strong>APIs & Services → Library</strong>, aktifkan <strong>Google Sheets API</strong> dan <strong>Google Drive API</strong>.</li>
                     <li>Di <strong>OAuth consent screen</strong>: pilih <em>External</em>, isi nama aplikasi & email, tambahkan scope <code class="rounded bg-surface-2 px-1">drive.file</code>, lalu <strong>Publish app</strong> (agar koneksi tidak kedaluwarsa).</li>
                     <li>Di <strong>Credentials → Create credentials → OAuth client ID</strong>: tipe <em>Web application</em>, lalu isi <em>Authorized redirect URI</em> dengan:

@@ -9,7 +9,7 @@ import { i18nPlugin } from './lib/i18n';
 
 window.toggleTheme = toggleTheme;
 
-const siteName = document.querySelector('meta[name="application-name"]')?.content || 'kodesign';
+const siteName = document.querySelector('meta[name="application-name"]')?.content || 'codevas';
 
 createInertiaApp({
     title: (title) => (title ? `${title} · ${siteName}` : siteName),

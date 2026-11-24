@@ -9,7 +9,7 @@ class Locales
     /** @return array<string, string> kode => nama */
     public static function all(): array
     {
-        return config('kodesign.locales', ['id' => 'Indonesia']);
+        return config('codevas.locales', ['id' => 'Indonesia']);
     }
 
     /** @return list<string> */
@@ -20,7 +20,7 @@ class Locales
 
     public static function default(): string
     {
-        $default = config('kodesign.default_locale');
+        $default = config('codevas.default_locale');
 
         return static::isSupported($default) ? $default : static::codes()[0];
     }

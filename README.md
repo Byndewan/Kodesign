@@ -1,6 +1,6 @@
-# kodesign — Portfolio CMS
+# codevas — Portfolio CMS
 
-Website portfolio dinamis untuk brand **kodesign**: bilingual (ID/EN), light/dark mode, responsive, dengan admin panel custom dan **page builder per-section**, ditambah **sistem bisnis** (CRM → project klien → portal klien → Google Sheets) dalam satu aplikasi & satu database.
+Website portfolio dinamis untuk brand **codevas**: bilingual (ID/EN), light/dark mode, responsive, dengan admin panel custom dan **page builder per-section**, ditambah **sistem bisnis** (CRM → project klien → portal klien → Google Sheets) dalam satu aplikasi & satu database.
 
 Laravel 13 · PHP 8.4 · MySQL/MariaDB (atau SQLite untuk development) · Blade + Tailwind CSS v4 + Alpine.js (situs & CMS) · Inertia + Vue 3 (back-office `/app` & portal klien `/portal`) · Laravel Reverb
 
@@ -40,16 +40,16 @@ Di `.env`:
 DB_CONNECTION=mysql      # atau mariadb
 DB_HOST=127.0.0.1
 DB_PORT=3306
-DB_DATABASE=kodesign
+DB_DATABASE=codevas
 DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-Buat database `kodesign` (utf8mb4), lalu jalankan `php artisan migrate --seed`.
+Buat database `codevas` (utf8mb4), lalu jalankan `php artisan migrate --seed`.
 
 ### Logo
 
-Taruh file logo di **`public/images/logo_kodesign.png`**. Opsional: `public/images/logo_kodesign_dark.png` untuk mode gelap.
+Taruh file logo di **`public/images/logo_codevas.png`**. Opsional: `public/images/logo_codevas_dark.png` untuk mode gelap.
 Selama file belum ada, header menampilkan wordmark teks. Logo juga bisa di-upload dari **Admin → Pengaturan → Umum**, dan upload ini lebih diutamakan daripada file.
 
 ---
@@ -73,7 +73,7 @@ Semua section memakai **design token** yang sama (warna, font, radius dari *Peng
 
 1. Buat class di `app/Sections/NamaSection.php` yang meng-extend `SectionType`. Isi `key()`, `name()`, `fields()`, dan opsional `variants()`, `defaults()`, `data()`.
 2. Buat view `resources/views/sections/{key}/default.blade.php`, plus file per variant.
-3. Daftarkan class di `config/kodesign.php` → `sections`.
+3. Daftarkan class di `config/codevas.php` → `sections`.
 
 Form admin (Vue, `resources/js/inertia/components/schema`), validasi, sanitasi, dan dukungan dua bahasa dibuat otomatis dari `fields()` — skema yang sama dipakai server (`Field::rules/normalize`) dan browser (`Field::toSchema`).
 
@@ -115,7 +115,7 @@ Jika server Reverb mati, situs **tetap berjalan normal**: menyimpan konten dan m
 | Bagian | Isi |
 |---|---|
 | **Pipeline (CRM)** | Lead otomatis dibuat dari live chat & form kontak (atau ditambah manual). Kanban: Lead baru → Dihubungi → Proposal → Negosiasi → Deal / Batal. Bisa digeser (drag & drop) di desktop, pakai dropdown di mobile. |
-| **Deal** | Tombol *Deal* di lead membuat **klien + project** (kode `KD-YYMM-NNN`, tahapan standar opsional) dan mengirim email undangan ke klien, termasuk saat klien sedang online. |
+| **Deal** | Tombol *Deal* di lead membuat **klien + project** (kode `CDV-YYMM-NNN`, tahapan standar opsional) dan mengirim email undangan ke klien, termasuk saat klien sedang online. |
 | **Project** | Tahapan (berbobot) & pekerjaan, progress otomatis atau manual, permintaan/revisi dengan diskusi, file (privat, link bertanda tangan), kabar ke klien, link Trello, riwayat lengkap (audit trail). |
 | **Portal klien** | Klien membuat password dari link undangan (berlaku 7 hari), login dengan "Ingat saya", lalu melihat progress, tahapan, kabar, file, dan riwayat. Klien juga bisa mengajukan permintaan, mengunggah file, dan menyetujui tahapan. Bahasa portal & email mengikuti pilihan klien (ID/EN). Nilai kontrak tidak pernah tampil di portal. |
 | **Email** | Klien: undangan, kabar baru, status berubah, tahapan perlu persetujuan, permintaan dibalas/selesai. Tim: permintaan, komentar, dan persetujuan dari klien. Semua email lewat queue. |
@@ -129,7 +129,7 @@ Jika server Reverb mati, situs **tetap berjalan normal**: menyimpan konten dan m
 | **Penawaran** | Dibuat untuk lead atau klien (item, diskon, PPN opsional), dikirim ke email dengan PDF terlampir. Penerima membuka link (tanpa login) lalu **menerima** (dengan nama sebagai persetujuan) atau **menolak**. Tim melihat status "dibuka" & tanggapan secara realtime. Penawaran yang lewat masa berlaku otomatis kedaluwarsa. Saat lead di-*Deal*, penawarannya ikut pindah ke klien & project, dan nilai kontrak diisi dari penawaran yang diterima. |
 | **Invoice** | Draf → **Terbitkan** (nomor `INV-YYMM-NNN` tanpa celah, email + PDF ke klien, muncul di portal). Bisa dibuat dari penawaran, manual, atau **termin** dari tab *Keuangan* project (mis. DP 50% + pelunasan 50%; pembulatan masuk ke termin terakhir). Invoice yang sudah ada pembayaran dikunci (hanya jatuh tempo & catatan yang bisa diubah); invoice terbit tidak dihapus, tetapi **dibatalkan (void)**. |
 | **Pembayaran manual** | Rekening bank, e-wallet & QRIS diatur di *Pengaturan → Tagihan & pajak* dan tampil di invoice. Klien menekan **"Saya sudah bayar"** di portal lalu mengunggah bukti transfer (privat). Tim memverifikasi (bisa mencatat **PPh 23** yang dipotong klien) atau menolak dengan alasan. Setelah verifikasi, **kwitansi** (`KW-…`, lengkap dengan terbilang) dikirim otomatis. Tim juga bisa langsung mencatat pembayaran yang sudah dicek di mutasi. |
-| **Pengingat** | Setiap pagi (`kodesign:billing-daily`): penawaran kedaluwarsa ditandai, email pengingat H-3 sebelum jatuh tempo, lalu setiap 7 hari setelah lewat jatuh tempo (bisa dimatikan). |
+| **Pengingat** | Setiap pagi (`codevas:billing-daily`): penawaran kedaluwarsa ditandai, email pengingat H-3 sebelum jatuh tempo, lalu setiap 7 hari setelah lewat jatuh tempo (bisa dimatikan). |
 | **Pajak** | PPh Final UMKM (default 0,5%) dicatat di pembukuan (fase berikutnya). PPh 23 dipilih per pembayaran. PPN nonaktif sampai usaha menjadi PKP. |
 
 Semua dokumen (PDF, email, portal) mengikuti bahasa klien/penerima (ID/EN). Zona waktu aplikasi `Asia/Jakarta` (atur lewat `APP_TIMEZONE`).
@@ -146,7 +146,7 @@ Semua dokumen (PDF, email, portal) mengikuti bahasa klien/penerima (ID/EN). Zona
 | **PPh Final UMKM** | Per bulan: omzet (dasar kas — default — atau akrual), tarif 0,5%, opsi batas bebas Rp 500 juta/tahun untuk WP orang pribadi, potongan PPh Final oleh klien (Suket PP 55) mengurangi setoran. Tombol *Catat* (jurnal akhir bulan) dan *Setor* (tanggal, akun, NTPN). |
 | **Kunci periode** | Setelah laporan bulanan final, kunci sampai tanggal tertentu. Jurnal manual ke periode terkunci ditolak; jurnal otomatis yang terlambat masuk ke hari pertama periode terbuka. |
 
-Data lama (invoice/pembayaran sebelum modul pembukuan) bisa dijurnal ulang kapan saja dengan `php artisan kodesign:ledger-sync` (aman dijalankan berulang).
+Data lama (invoice/pembayaran sebelum modul pembukuan) bisa dijurnal ulang kapan saja dengan `php artisan codevas:ledger-sync` (aman dijalankan berulang).
 
 ### Bagi hasil founder
 

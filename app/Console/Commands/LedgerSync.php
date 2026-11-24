@@ -11,7 +11,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('kodesign:ledger-sync')]
+#[Signature('codevas:ledger-sync')]
 #[Description('Pastikan semua invoice, pembayaran, dan pengeluaran sudah dijurnal (aman dijalankan berulang).')]
 class LedgerSync extends Command
 {

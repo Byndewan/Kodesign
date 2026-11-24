@@ -51,11 +51,11 @@ class SessionSecurityTest extends TestCase
 
     public function test_team_remember_me_lasts_7_days_and_password_change_signs_out_other_devices(): void
     {
-        $user = User::factory()->create(['role' => 'founder', 'email' => 'tim@kodesign.id', 'password' => 'PasswordLama123']);
+        $user = User::factory()->create(['role' => 'founder', 'email' => 'tim@codevas.id', 'password' => 'PasswordLama123']);
         $guardKey = Auth::guard('web')->getName();
 
         // Perangkat A login dengan "Ingat saya" → cookie berumur 7 hari.
-        $login = $this->post(route('admin.login.store'), ['email' => 'tim@kodesign.id', 'password' => 'PasswordLama123', 'remember' => '1']);
+        $login = $this->post(route('admin.login.store'), ['email' => 'tim@codevas.id', 'password' => 'PasswordLama123', 'remember' => '1']);
         $login->assertRedirect(route('app.dashboard'));
         $this->assertCookieLivesDays($login, 'web', 7);
         $oldRecaller = $this->recaller($login, 'web');

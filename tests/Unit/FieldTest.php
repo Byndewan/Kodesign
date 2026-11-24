@@ -98,7 +98,7 @@ class FieldTest extends TestCase
 
     public function test_safe_url(): void
     {
-        foreach (['#about', '/projects', 'https://kodesign.id', 'mailto:a@b.co', 'tel:+62812'] as $ok) {
+        foreach (['#about', '/projects', 'https://codevas.id', 'mailto:a@b.co', 'tel:+62812'] as $ok) {
             $this->assertTrue(SafeUrl::isValid($ok), $ok);
         }
 

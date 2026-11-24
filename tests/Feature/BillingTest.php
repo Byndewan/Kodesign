@@ -96,7 +96,7 @@ class BillingTest extends TestCase
 
     protected function bankAccount(): PaymentAccount
     {
-        return PaymentAccount::query()->create(['type' => 'bank', 'provider' => 'BCA', 'account_name' => 'PT Kodesign', 'account_number' => '1234567890']);
+        return PaymentAccount::query()->create(['type' => 'bank', 'provider' => 'BCA', 'account_name' => 'PT Codevas', 'account_number' => '1234567890']);
     }
 
     // ================================================================ perhitungan & penomoran
@@ -251,7 +251,7 @@ class BillingTest extends TestCase
         $this->actingAs($this->founder, 'web');
         $other = $billing->sendQuote($billing->createQuote(['title' => 'X', 'recipient_name' => 'A', 'recipient_email' => 'a@x.co', 'items' => [['description' => 'x', 'qty' => 1, 'price' => 1]]]));
         $other->forceFill(['valid_until' => today()->subDays(2)])->save();
-        $this->artisan('kodesign:billing-daily')->assertSuccessful();
+        $this->artisan('codevas:billing-daily')->assertSuccessful();
         $this->assertSame(QuoteStatus::Expired, $other->fresh()->status);
     }
 
@@ -428,27 +428,27 @@ class BillingTest extends TestCase
         $invoice->forceFill(['sent_at' => now()->subDays(10), 'due_date' => today()->addDays(2)])->save();
         Mail::fake();
 
-        $this->artisan('kodesign:billing-daily')->assertSuccessful();
+        $this->artisan('codevas:billing-daily')->assertSuccessful();
         Mail::assertQueued(ClientNotification::class, fn ($mail) => $mail->type === 'invoice_reminder');
 
         // Belum lewat jatuh tempo → tidak diulang.
         Mail::fake();
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         Mail::assertNothingQueued();
 
         // Lewat jatuh tempo, sudah 7 hari sejak pengingat terakhir → pengingat "overdue".
         $invoice->forceFill(['due_date' => today()->subDays(5), 'last_reminded_at' => now()->subDays(8)])->save();
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         Mail::assertQueued(ClientNotification::class, fn ($mail) => $mail->type === 'invoice_overdue');
 
         Mail::fake();
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         Mail::assertNothingQueued();
 
         // Pengingat bisa dimatikan.
         app(BillingSettings::class)->save(['reminders_enabled' => false] + app(BillingSettings::class)->all());
         $invoice->forceFill(['last_reminded_at' => now()->subDays(30)])->save();
-        $this->artisan('kodesign:billing-daily');
+        $this->artisan('codevas:billing-daily');
         Mail::assertNothingQueued();
     }
 
@@ -513,7 +513,7 @@ class BillingTest extends TestCase
         // Rekening bank wajib nomor; QRIS wajib gambar.
         $this->post(route('app.billing.accounts.store'), ['type' => 'bank', 'provider' => 'BCA'])->assertSessionHasErrors(['account_number', 'account_name']);
         $this->post(route('app.billing.accounts.store'), ['type' => 'qris', 'provider' => 'QRIS'])->assertSessionHasErrors('qris');
-        $this->post(route('app.billing.accounts.store'), ['type' => 'qris', 'provider' => 'QRIS Kodesign', 'qris' => UploadedFile::fake()->image('qris.png', 400, 400)])->assertSessionHasNoErrors();
+        $this->post(route('app.billing.accounts.store'), ['type' => 'qris', 'provider' => 'QRIS Codevas', 'qris' => UploadedFile::fake()->image('qris.png', 400, 400)])->assertSessionHasNoErrors();
 
         $qris = PaymentAccount::query()->firstOrFail();
         Storage::disk('uploads')->assertExists($qris->qris_path);

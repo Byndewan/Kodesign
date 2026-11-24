@@ -253,17 +253,17 @@ class PublicSiteTest extends TestCase
 
     public function test_logo_file_replaces_wordmark_when_present(): void
     {
-        $path = public_path('images/logo_kodesign.png');
+        $path = public_path('images/logo_codevas.png');
         $existed = is_file($path);
 
         if (! $existed) {
-            $this->get('/id')->assertDontSee('logo_kodesign.png')->assertSee('tracking-[-0.04em]', false); // wordmark
+            $this->get('/id')->assertDontSee('logo_codevas.png')->assertSee('tracking-[-0.04em]', false); // wordmark
 
             file_put_contents($path, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII='));
         }
 
         try {
-            $this->get('/id')->assertSee('images/logo_kodesign.png?v=', false);
+            $this->get('/id')->assertSee('images/logo_codevas.png?v=', false);
         } finally {
             if (! $existed) {
                 unlink($path);

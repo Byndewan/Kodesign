@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Storage;
  * Hapus file upload yang tidak lagi dipakai di database (mis. gambar yang diganti/dihapus).
  * File yang baru diunggah (< 24 jam) tidak disentuh agar form yang belum disimpan aman.
  */
-#[Signature('kodesign:prune-uploads {--dry-run : Hanya tampilkan file yang akan dihapus}')]
+#[Signature('codevas:prune-uploads {--dry-run : Hanya tampilkan file yang akan dihapus}')]
 #[Description('Hapus file upload yang tidak dipakai lagi')]
 class PruneUploads extends Command
 {
@@ -29,7 +29,7 @@ class PruneUploads extends Command
     public function handle(): int
     {
         $referenced = $this->referencedPaths();
-        $disk = Storage::disk(config('kodesign.uploads.disk'));
+        $disk = Storage::disk(config('codevas.uploads.disk'));
         $cutoff = now()->subDay()->getTimestamp();
         $deleted = 0;
 

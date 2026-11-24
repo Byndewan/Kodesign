@@ -1,7 +1,7 @@
 // Widget live chat pengunjung (tanpa login: nama + email).
 // Realtime via Reverb bila tersedia; jika tidak, otomatis polling.
 
-const STORE_KEY = 'kodesign:chat';
+const STORE_KEY = 'codevas:chat';
 
 function readStore() {
     try {
@@ -81,7 +81,7 @@ export function registerChatWidget(Alpine, { getEcho }) {
 
         /** Token dipakai koneksi WebSocket bersama untuk otorisasi channel chat. */
         syncToken() {
-            window.__kodesignChatToken = this.session?.token ?? null;
+            window.__codevasChatToken = this.session?.token ?? null;
         },
 
         get started() {
@@ -182,7 +182,7 @@ export function registerChatWidget(Alpine, { getEcho }) {
             body.append('email', this.form.email);
             body.append('body', this.form.body);
             body.append('locale', config.locale);
-            body.append('visitor_id', window.kodesignVisitorId());
+            body.append('visitor_id', window.codevasVisitorId());
             body.append('page_url', window.location.href.split('?')[0]);
             body.append('website', this.$refs.honeypot?.value ?? '');
             if (this.file) body.append('file', this.file);

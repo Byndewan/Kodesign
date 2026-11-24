@@ -1,5 +1,5 @@
 // ID anonim per browser (untuk presence & percakapan chat). Tidak berisi data pribadi.
-const VISITOR_KEY = 'kodesign:visitor';
+const VISITOR_KEY = 'codevas:visitor';
 
 function uuid() {
     if (window.crypto?.randomUUID) return window.crypto.randomUUID();
@@ -19,6 +19,6 @@ export function visitorId() {
         }
         return id;
     } catch {
-        return (window.__kodesignVisitorId ??= uuid());
+        return (window.__codevasVisitorId ??= uuid());
     }
 }

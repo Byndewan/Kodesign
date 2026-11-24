@@ -9,7 +9,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
-#[Signature('kodesign:billing-daily')]
+#[Signature('codevas:billing-daily')]
 #[Description('Terbitkan invoice berulang, tandai penawaran kedaluwarsa, kirim pengingat invoice & ulasan.')]
 class BillingDaily extends Command
 {

@@ -16,11 +16,11 @@ Alpine.plugin(morph);
 // Satu koneksi dipakai bersama oleh widget chat & live update konten.
 let echoPromise = null;
 const getEcho = () => {
-    if (!window.KodesignRealtime) return Promise.resolve(null);
+    if (!window.CodevasRealtime) return Promise.resolve(null);
 
     echoPromise ??= import('./realtime')
         .then((realtime) => {
-            const echo = realtime.createEcho('visitor', { chatToken: () => window.__kodesignChatToken ?? null });
+            const echo = realtime.createEcho('visitor', { chatToken: () => window.__codevasChatToken ?? null });
             return echo ? { realtime, echo } : null;
         })
         .catch(() => null);
@@ -31,7 +31,7 @@ const getEcho = () => {
 Alpine.store('presence', { ready: false, adminOnline: false });
 
 registerChatWidget(Alpine, { getEcho });
-window.kodesignVisitorId = visitorId;
+window.codevasVisitorId = visitorId;
 
 Alpine.store('theme', {
     dark: isDark(),
@@ -132,7 +132,7 @@ function initReveal() {
 }
 
 initReveal();
-window.__kodesignReady = true;
+window.__codevasReady = true;
 
 // Konten realtime: halaman memperbarui diri saat admin mengubah konten.
 // Widget chat membuat koneksi sendiri; di sini cukup dengarkan channel publik.
@@ -148,7 +148,7 @@ getEcho().then((connection) => {
         presence.adminOnline = [...members.values()].some((m) => m?.type === 'admin');
         presence.ready = true;
     };
-    echo.join(window.KodesignRealtime.presence)
+    echo.join(window.CodevasRealtime.presence)
         .here((list) => {
             members.clear();
             list.forEach((m) => members.set(String(m?.id ?? Math.random()), m));
@@ -166,5 +166,5 @@ getEcho().then((connection) => {
     if (document.documentElement.dataset.live === 'off') return;
 
     const live = createLiveRefresher(Alpine, { onPatched: initReveal });
-    echo.channel(window.KodesignRealtime.site).listen('.site.updated', () => live.schedule());
+    echo.channel(window.CodevasRealtime.site).listen('.site.updated', () => live.schedule());
 });

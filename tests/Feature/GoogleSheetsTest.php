@@ -45,7 +45,7 @@ class GoogleSheetsTest extends TestCase
 
         $this->fakeHttp([
             'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at-1', 'refresh_token' => 'rt-1', 'expires_in' => 3600]),
-            'openidconnect.googleapis.com/*' => Http::response(['email' => 'studio@kodesign.id']),
+            'openidconnect.googleapis.com/*' => Http::response(['email' => 'studio@codevas.id']),
         ]);
 
         $google->handleCallback('auth-code');
@@ -85,7 +85,7 @@ class GoogleSheetsTest extends TestCase
 
         $this->fakeHttp([
             'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3600]),
-            'openidconnect.googleapis.com/*' => Http::response(['email' => 'studio@kodesign.id']),
+            'openidconnect.googleapis.com/*' => Http::response(['email' => 'studio@codevas.id']),
         ]);
 
         $this->get(route('app.integrations.google.connect'));
@@ -94,7 +94,7 @@ class GoogleSheetsTest extends TestCase
 
         $google = app(GoogleSheets::class);
         $this->assertTrue($google->connected());
-        $this->assertSame('studio@kodesign.id', $google->config()['email']);
+        $this->assertSame('studio@codevas.id', $google->config()['email']);
         $this->assertStringNotContainsString('"rt"', json_encode(Setting::query()->where('key', GoogleSheets::SETTING_KEY)->value('value')));
     }
 

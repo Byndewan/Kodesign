@@ -107,7 +107,7 @@ class DemoContentSeeder extends Seeder
 
         $items = [
             ['name' => 'Rina Kartika', 'company' => 'NusaPay', 'role' => ['id' => 'Head of Product', 'en' => 'Head of Product'], 'rating' => 5, 'project_id' => $nusapay, 'is_featured' => true,
-                'quote' => ['id' => 'Tim kodesign sangat paham kebutuhan bisnis kami. Aplikasinya rapi, cepat, dan pengguna kami langsung nyaman memakainya.', 'en' => 'The kodesign team truly understood our business. The app is clean, fast, and our users felt at home right away.']],
+                'quote' => ['id' => 'Tim codevas sangat paham kebutuhan bisnis kami. Aplikasinya rapi, cepat, dan pengguna kami langsung nyaman memakainya.', 'en' => 'The codevas team truly understood our business. The app is clean, fast, and our users felt at home right away.']],
             ['name' => 'Bagus Pratama', 'company' => 'Kopi Senja', 'role' => ['id' => 'Founder', 'en' => 'Founder'], 'rating' => 5, 'project_id' => $kopi, 'is_featured' => true,
                 'quote' => ['id' => 'Identitas brand yang baru membuat kedai kami terlihat jauh lebih profesional. Prosesnya juga transparan dari awal sampai akhir.', 'en' => 'Our new brand identity makes our stores look far more professional. The process was transparent from start to finish.']],
             ['name' => 'Dewi Lestari', 'company' => 'Klinik Medika', 'role' => ['id' => 'Manajer Operasional', 'en' => 'Operations Manager'], 'rating' => 5,

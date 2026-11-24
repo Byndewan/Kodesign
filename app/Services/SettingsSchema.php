@@ -33,12 +33,12 @@ class SettingsSchema
                 'icon' => 'settings',
                 'description' => 'Nama brand, logo, dan tagline.',
                 'fields' => [
-                    Field::text('site_name', 'Nama brand')->max(60)->required()->default('kodesign')->half(),
+                    Field::text('site_name', 'Nama brand')->max(60)->required()->default('codevas')->half(),
                     Field::text('tagline', 'Tagline')->translatable()->max(120)->half(),
                     Field::image('logo', 'Logo (mode terang)')->half()
-                        ->help('Opsional. Jika kosong, dipakai public/images/logo_kodesign.png, lalu wordmark teks.'),
+                        ->help('Opsional. Jika kosong, dipakai public/images/logo_codevas.png, lalu wordmark teks.'),
                     Field::image('logo_dark', 'Logo (mode gelap)')->half()
-                        ->help('Opsional. Jika kosong, dipakai public/images/logo_kodesign_dark.png atau logo terang.'),
+                        ->help('Opsional. Jika kosong, dipakai public/images/logo_codevas_dark.png atau logo terang.'),
                 ],
             ],
             'theme' => [
@@ -149,7 +149,7 @@ class SettingsSchema
     {
         return [
             'general' => [
-                'site_name' => 'kodesign',
+                'site_name' => 'codevas',
                 'tagline' => ['id' => 'Studio desain & pengembangan digital', 'en' => 'Digital design & development studio'],
             ],
             'theme' => ['brand_color' => '#2563eb', 'default_mode' => 'system', 'font' => 'plus-jakarta-sans', 'radius' => 'soft'],
@@ -164,7 +164,7 @@ class SettingsSchema
                 'cta' => ['label' => ['id' => 'Hubungi Kami', 'en' => 'Contact Us'], 'url' => '#contact'],
             ],
             'contact' => [
-                'email' => 'hello@kodesign.id',
+                'email' => 'hello@codevas.id',
                 'phone' => '+62 812 0000 0000',
                 'whatsapp' => '6281200000000',
                 'address' => ['id' => 'Jakarta, Indonesia', 'en' => 'Jakarta, Indonesia'],
@@ -185,22 +185,22 @@ class SettingsSchema
                 'notify_visitor' => true,
             ],
             'social' => [
-                'instagram' => 'https://instagram.com/kodesign',
-                'linkedin' => 'https://linkedin.com/company/kodesign',
-                'github' => 'https://github.com/kodesign',
+                'instagram' => 'https://instagram.com/codevas',
+                'linkedin' => 'https://linkedin.com/company/codevas',
+                'github' => 'https://github.com/codevas',
             ],
             'footer' => [
                 'description' => [
                     'id' => 'Studio desain & pengembangan digital yang membantu brand bertumbuh lewat produk yang dirancang dengan baik.',
                     'en' => 'A digital design & development studio helping brands grow through well-crafted products.',
                 ],
-                'copyright' => ['id' => '© {year} kodesign. Seluruh hak cipta dilindungi.', 'en' => '© {year} kodesign. All rights reserved.'],
+                'copyright' => ['id' => '© {year} codevas. Seluruh hak cipta dilindungi.', 'en' => '© {year} codevas. All rights reserved.'],
             ],
             'seo' => [
-                'meta_title' => ['id' => 'kodesign — Studio Desain & Pengembangan Digital', 'en' => 'kodesign — Digital Design & Development Studio'],
+                'meta_title' => ['id' => 'codevas — Studio Desain & Pengembangan Digital', 'en' => 'codevas — Digital Design & Development Studio'],
                 'meta_description' => [
-                    'id' => 'kodesign merancang dan membangun website, aplikasi, dan identitas brand yang rapi, cepat, dan mudah digunakan.',
-                    'en' => 'kodesign designs and builds websites, apps, and brand identities that are clean, fast, and easy to use.',
+                    'id' => 'codevas merancang dan membangun website, aplikasi, dan identitas brand yang rapi, cepat, dan mudah digunakan.',
+                    'en' => 'codevas designs and builds websites, apps, and brand identities that are clean, fast, and easy to use.',
                 ],
             ],
         ];

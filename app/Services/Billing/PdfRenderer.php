@@ -74,9 +74,9 @@ class PdfRenderer
     protected function logoDataUri(): ?string
     {
         $uploaded = $this->settings->get('general.logo');
-        $path = $uploaded && Storage::disk(config('kodesign.uploads.disk'))->exists($uploaded)
-            ? Storage::disk(config('kodesign.uploads.disk'))->path($uploaded)
-            : public_path((string) config('kodesign.logo'));
+        $path = $uploaded && Storage::disk(config('codevas.uploads.disk'))->exists($uploaded)
+            ? Storage::disk(config('codevas.uploads.disk'))->path($uploaded)
+            : public_path((string) config('codevas.logo'));
 
         return static::imageDataUri($path);
     }

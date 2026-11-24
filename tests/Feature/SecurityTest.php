@@ -150,7 +150,7 @@ class SecurityTest extends TestCase
         foreach (['//evil.com', '/\\evil.com', 'javascript:alert(1)', 'data:text/html,x', 'https://ok.com/a b'] as $bad) {
             $this->assertFalse(SafeUrl::isValid($bad), $bad);
         }
-        foreach (['/projects', '#contact', 'mailto:a@b.co', 'https://kodesign.id/x'] as $good) {
+        foreach (['/projects', '#contact', 'mailto:a@b.co', 'https://codevas.id/x'] as $good) {
             $this->assertTrue(SafeUrl::isValid($good), $good);
         }
     }
@@ -172,9 +172,9 @@ class SecurityTest extends TestCase
 
     public function test_admin_login_lockout_counts_only_failures_per_email_across_ips(): void
     {
-        $user = User::factory()->create(['email' => 'tim@kodesign.id', 'password' => 'BenarSekali123']);
+        $user = User::factory()->create(['email' => 'tim@codevas.id', 'password' => 'BenarSekali123']);
         $login = fn (string $ip, string $password) => $this->withServerVariables(['REMOTE_ADDR' => $ip])
-            ->post('/admin/login', ['email' => 'tim@kodesign.id', 'password' => $password]);
+            ->post('/admin/login', ['email' => 'tim@codevas.id', 'password' => $password]);
 
         // Login sukses berulang kali tidak pernah terkunci.
         for ($i = 0; $i < 12; $i++) {

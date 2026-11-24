@@ -154,7 +154,7 @@ class PageController extends Controller
     {
         $title = Locales::pick($request->input('title'), Locales::default());
         $typedSlug = trim((string) $request->input('slug'));
-        $reserved = config('kodesign.reserved_slugs', []);
+        $reserved = config('codevas.reserved_slugs', []);
 
         if ($typedSlug === '') {
             $request->merge(['slug' => Slug::unique(Page::class, Slug::from($title) ?: 'halaman', $page?->id, $reserved)]);

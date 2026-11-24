@@ -27,7 +27,7 @@
         }
         if (mode === 'dark') d.classList.add('dark');
         // Jika JS gagal dimuat, tampilkan semua konten tanpa animasi.
-        setTimeout(function () { if (!window.__kodesignReady) d.classList.remove('js'); }, 2500);
+        setTimeout(function () { if (!window.__codevasReady) d.classList.remove('js'); }, 2500);
     })();
 </script>
-<script>window.KodesignRealtime = {{ \Illuminate\Support\Js::from(\App\Realtime\Realtime::clientConfig()) }};</script>
+<script>window.CodevasRealtime = {{ \Illuminate\Support\Js::from(\App\Realtime\Realtime::clientConfig()) }};</script>

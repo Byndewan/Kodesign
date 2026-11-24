@@ -37,7 +37,7 @@ class PruneUploadsTest extends TestCase
             'cover' => $files['used'], 'gallery' => [$files['gallery']],
         ]);
 
-        $this->artisan('kodesign:prune-uploads')->assertSuccessful();
+        $this->artisan('codevas:prune-uploads')->assertSuccessful();
 
         $disk->assertExists([$files['used'], $files['usedVariant'], $files['gallery'], $files['fresh']]);
         $disk->assertMissing([$files['orphan'], $files['orphanVariant']]);

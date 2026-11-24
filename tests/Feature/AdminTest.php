@@ -236,13 +236,13 @@ class AdminTest extends TestCase
         $this->post('/app/cms/founders', [
             'name' => 'Budi Founder',
             'role' => ['id' => 'CEO'],
-            'socials' => ['linkedin' => 'https://linkedin.com/in/budi', 'github' => '', 'email' => 'budi@kodesign.id'],
+            'socials' => ['linkedin' => 'https://linkedin.com/in/budi', 'github' => '', 'email' => 'budi@codevas.id'],
             'is_visible' => '1',
         ])->assertSessionHasNoErrors();
 
         $founder = Founder::query()->where('name', 'Budi Founder')->firstOrFail();
-        $this->assertSame(['linkedin' => 'https://linkedin.com/in/budi', 'email' => 'budi@kodesign.id'], $founder->socials);
-        $this->assertSame('mailto:budi@kodesign.id', $founder->socialLinks()['email']);
+        $this->assertSame(['linkedin' => 'https://linkedin.com/in/budi', 'email' => 'budi@codevas.id'], $founder->socials);
+        $this->assertSame('mailto:budi@codevas.id', $founder->socialLinks()['email']);
 
         $this->get('/id')->assertSee('Budi Founder');
     }
@@ -456,7 +456,7 @@ class AdminTest extends TestCase
         $this->put('/app/cms/settings/navigation', ['values' => [
             'items' => [
                 'a' => ['label' => ['id' => 'Karya', 'en' => 'Work'], 'url' => '/projects', 'new_tab' => '0'],
-                'b' => ['label' => ['id' => 'Blog'], 'url' => 'https://blog.kodesign.id', 'new_tab' => '1'],
+                'b' => ['label' => ['id' => 'Blog'], 'url' => 'https://blog.codevas.id', 'new_tab' => '1'],
             ],
             'cta' => ['label' => ['id' => 'Ngobrol'], 'url' => '#contact'],
         ]])->assertSessionHasNoErrors();
@@ -470,8 +470,8 @@ class AdminTest extends TestCase
             ->assertSee('Ngobrol'); // label EN kosong → fallback ID
 
         $this->put('/app/cms/settings/general', ['values' => ['site_name' => '']])->assertSessionHasErrors('values.site_name');
-        $this->put('/app/cms/settings/general', ['values' => ['site_name' => 'Kodesign Studio', 'tagline' => ['id' => 'Tagline']]])->assertSessionHasNoErrors();
-        $this->get('/id')->assertSee('Kodesign Studio');
+        $this->put('/app/cms/settings/general', ['values' => ['site_name' => 'Codevas Studio', 'tagline' => ['id' => 'Tagline']]])->assertSessionHasNoErrors();
+        $this->get('/id')->assertSee('Codevas Studio');
     }
 
     // ---------------------------------------------------------------- messages & profile

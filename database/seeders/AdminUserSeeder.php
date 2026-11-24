@@ -10,7 +10,7 @@ class AdminUserSeeder extends Seeder
 {
     public function run(): void
     {
-        $email = config('kodesign.admin.email') ?: 'admin@kodesign.id';
+        $email = config('codevas.admin.email') ?: 'admin@codevas.id';
 
         if (User::query()->where('email', $email)->exists()) {
             $this->command?->info("Akun admin {$email} sudah ada — dilewati.");
@@ -18,7 +18,7 @@ class AdminUserSeeder extends Seeder
             return;
         }
 
-        $password = config('kodesign.admin.password');
+        $password = config('codevas.admin.password');
         $generated = false;
 
         if (! filled($password)) {
@@ -27,7 +27,7 @@ class AdminUserSeeder extends Seeder
         }
 
         User::query()->create([
-            'name' => config('kodesign.admin.name') ?: 'Admin',
+            'name' => config('codevas.admin.name') ?: 'Admin',
             'email' => $email,
             'password' => $password,
             'email_verified_at' => now(),

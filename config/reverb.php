@@ -82,7 +82,7 @@ return [
                     'scheme' => env('REVERB_SCHEME', 'https'),
                     'useTLS' => env('REVERB_SCHEME', 'https') === 'https',
                 ],
-                // Batasi domain yang boleh konek WebSocket di production, mis. REVERB_ALLOWED_ORIGINS=kodesign.id,www.kodesign.id
+                // Batasi domain yang boleh konek WebSocket di production, mis. REVERB_ALLOWED_ORIGINS=codevas.id,www.codevas.id
                 'allowed_origins' => array_map('trim', explode(',', env('REVERB_ALLOWED_ORIGINS', '*'))),
                 'ping_interval' => env('REVERB_APP_PING_INTERVAL', 60),
                 'activity_timeout' => env('REVERB_APP_ACTIVITY_TIMEOUT', 30),

@@ -35,15 +35,15 @@ class ChatService
             'body' => ['nullable', 'string', 'max:2000', 'required_without:file'],
             'file' => [
                 'nullable', 'file', 'required_without:body',
-                'mimes:'.implode(',', config('kodesign.chat.attachment_mimes')),
-                'max:'.config('kodesign.chat.attachment_max_kb'),
+                'mimes:'.implode(',', config('codevas.chat.attachment_mimes')),
+                'max:'.config('codevas.chat.attachment_max_kb'),
             ],
         ];
     }
 
     public function enabled(): bool
     {
-        return (bool) config('kodesign.chat.enabled') && (bool) $this->settings->get('chat.enabled', true);
+        return (bool) config('codevas.chat.enabled') && (bool) $this->settings->get('chat.enabled', true);
     }
 
     public function postMessage(ChatConversation $conversation, string $sender, ?string $body, ?UploadedFile $file = null, ?User $user = null): ChatMessage
@@ -200,7 +200,7 @@ class ChatService
 
     protected function coolingDown($lastNotifiedAt): bool
     {
-        return $lastNotifiedAt !== null && $lastNotifiedAt->gt(now()->subMinutes((int) config('kodesign.chat.email_cooldown', 10)));
+        return $lastNotifiedAt !== null && $lastNotifiedAt->gt(now()->subMinutes((int) config('codevas.chat.email_cooldown', 10)));
     }
 
     /** Jalankan setelah response terkirim agar pengirim chat tidak menunggu SMTP. */

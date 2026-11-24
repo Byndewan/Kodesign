@@ -22,7 +22,7 @@ class ImageService
 
     public function disk(): Filesystem
     {
-        return Storage::disk(config('kodesign.uploads.disk'));
+        return Storage::disk(config('codevas.uploads.disk'));
     }
 
     /** @return array{path: string, url: string, width: int|null, height: int|null} */
@@ -33,7 +33,7 @@ class ImageService
 
         $directory = now()->format('Y/m');
         $name = Str::lower((string) Str::ulid());
-        $path = $file->storeAs($directory, "{$name}.{$extension}", config('kodesign.uploads.disk'));
+        $path = $file->storeAs($directory, "{$name}.{$extension}", config('codevas.uploads.disk'));
 
         $absolute = $this->disk()->path($path);
         $size = @getimagesize($absolute) ?: [null, null];
@@ -77,7 +77,7 @@ class ImageService
         $root = $this->disk()->path('');
         $parts = [];
 
-        foreach (config('kodesign.uploads.responsive_widths', []) as $width) {
+        foreach (config('codevas.uploads.responsive_widths', []) as $width) {
             $variant = static::variantPath($path, $width);
 
             if (is_file($root.$variant)) {
@@ -118,7 +118,7 @@ class ImageService
 
             $width = imagesx($image);
 
-            foreach (config('kodesign.uploads.responsive_widths', []) as $target) {
+            foreach (config('codevas.uploads.responsive_widths', []) as $target) {
                 if ($width <= $target) {
                     continue;
                 }

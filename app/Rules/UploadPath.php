@@ -17,7 +17,7 @@ class UploadPath implements ValidationRule
     public static function isValid(string $path): bool
     {
         return preg_match(self::PATTERN, $path) === 1
-            && Storage::disk(config('kodesign.uploads.disk'))->exists($path);
+            && Storage::disk(config('codevas.uploads.disk'))->exists($path);
     }
 
     public function validate(string $attribute, mixed $value, Closure $fail): void

@@ -44,8 +44,8 @@ return [
     | Logo default. Taruh file kamu di public/images/.
     | Jika file tidak ada, situs otomatis menampilkan wordmark teks.
     */
-    'logo' => 'images/logo_kodesign.png',
-    'logo_dark' => 'images/logo_kodesign_dark.png',
+    'logo' => 'images/logo_codevas.png',
+    'logo_dark' => 'images/logo_codevas_dark.png',
 
     /*
     | Slug yang tidak boleh dipakai halaman dinamis karena bentrok dengan route.
@@ -53,8 +53,8 @@ return [
     'reserved_slugs' => ['projects', 'contact', 'admin', 'sitemap', 'uploads', 'build', 'images', 'up'],
 
     'admin' => [
-        'name' => env('ADMIN_NAME', 'Admin Kodesign'),
-        'email' => env('ADMIN_EMAIL', 'admin@kodesign.id'),
+        'name' => env('ADMIN_NAME', 'Admin Codevas'),
+        'email' => env('ADMIN_EMAIL', 'admin@codevas.id'),
         'password' => env('ADMIN_PASSWORD'),
     ],
 
