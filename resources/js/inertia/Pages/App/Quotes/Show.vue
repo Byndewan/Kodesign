@@ -40,7 +40,49 @@ const send = async () => {
     if (ok) router.post(route('app.quotes.send', props.quote.id), {}, visit);
 };
 const duplicate = () => router.post(route('app.quotes.duplicate', props.quote.id));
-const toInvoice = () => router.post(route('app.quotes.invoice', props.quote.id));
+// ================================================================ buat invoice: penuh atau termin
+const addDays = (days) => {
+    const d = new Date();
+    d.setDate(d.getDate() + days);
+    return d.toLocaleDateString('sv-SE');
+};
+const showInvoice = ref(false);
+const invoiceForm = useForm({ mode: 'full', rows: [] });
+const openInvoice = () => {
+    invoiceForm.clearErrors();
+    invoiceForm.mode = 'full';
+    invoiceForm.rows = [
+        { label: 'Termin 1 — DP', percent: 50, due_date: addDays(7) },
+        { label: 'Pelunasan', percent: 50, due_date: addDays(30) },
+    ];
+    showInvoice.value = true;
+};
+const dpp = computed(() => Math.max((props.quote.subtotal || 0) - (props.quote.discount || 0), 0));
+const percentTotal = computed(() => invoiceForm.rows.reduce((sum, r) => sum + (Number(r.percent) || 0), 0));
+const isFull = computed(() => Math.abs(percentTotal.value - 100) < 0.0001);
+const rowAmounts = computed(() => {
+    const amounts = invoiceForm.rows.map((r) => Math.round((dpp.value * (Number(r.percent) || 0)) / 100));
+    // Sama seperti server: termin terakhir menyerap selisih pembulatan bila total tepat 100%.
+    if (isFull.value && amounts.length) amounts[amounts.length - 1] = dpp.value - amounts.slice(0, -1).reduce((a, b) => a + b, 0);
+    const rate = props.quote.ppn_rate || 0;
+    return amounts.map((base) => base + Math.round((base * rate) / 100));
+});
+const addRow = () => invoiceForm.rows.push({
+    label: `Termin ${invoiceForm.rows.length + 1}`,
+    percent: Math.max(Math.round((100 - percentTotal.value) * 100) / 100, 0),
+    due_date: addDays(30 * invoiceForm.rows.length),
+});
+const rowError = (i, field) => invoiceForm.errors[`rows.${i}.${field}`];
+const percentInvalid = computed(() => invoiceForm.mode === 'installments' && (percentTotal.value <= 0 || percentTotal.value > 100.0001));
+const submitInvoice = () => invoiceForm
+    .transform((data) => (data.mode === 'full' ? { mode: 'full' } : data))
+    .post(route('app.quotes.invoice', props.quote.id), { preserveScroll: true, onSuccess: () => (showInvoice.value = false) });
+// Invoice yang dibatalkan tidak dihitung sebagai tagihan ganda.
+const activeInvoices = computed(() => props.invoices.filter((i) => i.state !== 'void'));
+const invoiceModes = [
+    { value: 'full', title: 'Invoice penuh', desc: 'Satu invoice senilai seluruh penawaran.' },
+    { value: 'installments', title: 'Termin', desc: 'Dibagi beberapa invoice, mis. DP 50% + pelunasan.' },
+];
 const destroy = async () => {
     const ok = await confirmDialog({ title: 'Hapus penawaran ini?', message: `${props.quote.number} akan dihapus permanen.`, tone: 'danger', confirmText: 'Hapus' });
     if (ok) router.delete(route('app.quotes.destroy', props.quote.id));
@@ -94,7 +136,7 @@ onBeforeUnmount(() => stop());
             <button type="button" class="admin-btn admin-btn-ghost" title="Duplikat" @click="duplicate"><AppIcon name="copy" class="size-4" /></button>
             <button v-if="!invoices.length" type="button" class="admin-btn admin-btn-ghost text-danger" title="Hapus" @click="destroy"><AppIcon name="trash" class="size-4" /></button>
             <button v-if="editable" type="button" class="admin-btn admin-btn-accent" @click="send"><AppIcon name="send" class="size-4" /> {{ state === 'draft' ? 'Kirim' : 'Kirim ulang' }}</button>
-            <button v-if="state === 'accepted'" type="button" class="admin-btn admin-btn-primary" @click="toInvoice"><AppIcon name="receipt" class="size-4" /> Buat invoice</button>
+            <button v-if="state === 'accepted'" type="button" class="admin-btn admin-btn-primary" @click="openInvoice"><AppIcon name="receipt" class="size-4" /> Buat invoice</button>
         </div>
     </div>
 
@@ -155,6 +197,66 @@ onBeforeUnmount(() => stop());
         <template #footer>
             <button type="button" class="admin-btn admin-btn-ghost" @click="respond = null">Batal</button>
             <button type="submit" form="respond-form" class="admin-btn" :class="respond ? 'admin-btn-accent' : 'admin-btn-danger'" :disabled="respondForm.processing">Simpan</button>
+        </template>
+    </AppModal>
+
+    <AppModal :show="showInvoice" title="Buat invoice dari penawaran" :description="`${quote.number} · total ${money(quote.total)}`" width="max-w-2xl" @close="showInvoice = false">
+        <form id="invoice-form" class="space-y-4" @submit.prevent="submitInvoice">
+            <p v-if="activeInvoices.length" class="rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm">
+                Penawaran ini sudah punya {{ activeInvoices.length }} invoice aktif ({{ activeInvoices.map((i) => i.number).join(', ') }}). Pastikan tidak menagih dua kali.
+            </p>
+
+            <div class="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Jenis invoice">
+                <label v-for="opt in invoiceModes" :key="opt.value"
+                       class="flex cursor-pointer gap-3 rounded-xl border p-4 text-sm transition"
+                       :class="invoiceForm.mode === opt.value ? 'border-accent bg-accent/5' : 'border-border hover:border-border-strong'">
+                    <input v-model="invoiceForm.mode" type="radio" name="mode" :value="opt.value" class="mt-0.5">
+                    <span><span class="block font-medium">{{ opt.title }}</span><span class="mt-0.5 block text-fg-muted">{{ opt.desc }}</span></span>
+                </label>
+            </div>
+
+            <template v-if="invoiceForm.mode === 'installments'">
+                <p class="text-sm text-fg-muted">
+                    Persentase dihitung dari nilai sebelum PPN ({{ money(dpp) }})<template v-if="quote.ppn_rate > 0">; PPN {{ quote.ppn_rate }}% ditambahkan di tiap invoice</template>.
+                    Semua termin dibuat sebagai draf di project — terbitkan satu per satu saat waktunya menagih.
+                </p>
+                <div class="space-y-3">
+                    <div v-for="(row, i) in invoiceForm.rows" :key="i" class="grid grid-cols-12 items-start gap-2 rounded-lg border border-border p-3">
+                        <div class="col-span-12 sm:col-span-5">
+                            <label class="text-xs text-fg-subtle" :for="`row-label-${i}`">Nama termin</label>
+                            <input :id="`row-label-${i}`" v-model="row.label" type="text" class="admin-input mt-1" maxlength="100">
+                            <p v-if="rowError(i, 'label')" class="mt-1 text-xs text-danger">{{ rowError(i, 'label') }}</p>
+                        </div>
+                        <div class="col-span-4 sm:col-span-2">
+                            <label class="text-xs text-fg-subtle" :for="`row-percent-${i}`">%</label>
+                            <input :id="`row-percent-${i}`" v-model.number="row.percent" type="number" min="0.01" max="100" step="0.01" class="admin-input mt-1 tabular-nums">
+                            <p v-if="rowError(i, 'percent')" class="mt-1 text-xs text-danger">{{ rowError(i, 'percent') }}</p>
+                        </div>
+                        <div class="col-span-6 sm:col-span-4">
+                            <label class="text-xs text-fg-subtle" :for="`row-due-${i}`">Jatuh tempo</label>
+                            <input :id="`row-due-${i}`" v-model="row.due_date" type="date" class="admin-input mt-1">
+                            <p v-if="rowError(i, 'due_date')" class="mt-1 text-xs text-danger">{{ rowError(i, 'due_date') }}</p>
+                        </div>
+                        <div class="col-span-2 flex justify-end pt-6 sm:col-span-1">
+                            <button v-if="invoiceForm.rows.length > 1" type="button" class="admin-btn admin-btn-ghost px-2 text-danger" title="Hapus termin" aria-label="Hapus termin" @click="invoiceForm.rows.splice(i, 1)"><AppIcon name="trash" class="size-4" /></button>
+                        </div>
+                        <p class="col-span-12 text-xs text-fg-muted">Ditagih <strong class="tabular-nums text-fg">{{ money(rowAmounts[i]) }}</strong><template v-if="quote.ppn_rate > 0"> (termasuk PPN)</template></p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
+                    <button v-if="invoiceForm.rows.length < 12" type="button" class="admin-btn admin-btn-ghost" @click="addRow"><AppIcon name="plus" class="size-4" /> Tambah termin</button>
+                    <span class="tabular-nums" :class="percentInvalid ? 'text-danger' : isFull ? 'text-success' : 'text-warning'">
+                        Total {{ Math.round(percentTotal * 100) / 100 }}%<template v-if="percentTotal > 100.0001"> — maksimal 100%</template><template v-else-if="!isFull"> — sisa {{ Math.round((100 - percentTotal) * 100) / 100 }}% belum ditagih</template>
+                    </span>
+                </div>
+                <p v-if="invoiceForm.errors.rows" class="text-sm text-danger">{{ invoiceForm.errors.rows }}</p>
+            </template>
+        </form>
+        <template #footer>
+            <button type="button" class="admin-btn admin-btn-ghost" @click="showInvoice = false">Batal</button>
+            <button type="submit" form="invoice-form" class="admin-btn admin-btn-primary" :disabled="invoiceForm.processing || percentInvalid">
+                {{ invoiceForm.mode === 'full' ? 'Buat invoice' : `Buat ${invoiceForm.rows.length} invoice termin` }}
+            </button>
         </template>
     </AppModal>
 </template>

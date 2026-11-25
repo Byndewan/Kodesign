@@ -22,8 +22,17 @@ class ContactController extends Controller
     {
         $back = $this->backUrl();
 
-        // Honeypot: bot biasanya mengisi semua field. Pura-pura sukses.
-        if (filled($request->input('company_website'))) {
+        // Anti-bot: kolom jebakan terisi, atau form dikirim < 2 detik setelah tampil (dihitung di browser).
+        // Pura-pura sukses, tapi dicatat sebagai peringatan agar pengunjung asli yang tersaring terlihat.
+        $elapsed = $request->input('elapsed');
+        $reason = match (true) {
+            filled($request->input('company_website')) => 'kolom jebakan terisi',
+            is_numeric($elapsed) && (int) $elapsed < 2000 => 'terkirim '.(int) $elapsed.' ms setelah form tampil',
+            default => null,
+        };
+        if ($reason) {
+            Log::warning("Form kontak ditolak sebagai bot ({$reason}).", ['ip' => $request->ip(), 'user_agent' => Str::limit((string) $request->userAgent(), 200)]);
+
             return redirect()->to($back)->with('contact_success', true);
         }
 

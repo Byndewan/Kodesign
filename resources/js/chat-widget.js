@@ -30,6 +30,8 @@ export function registerChatWidget(Alpine, { getEcho }) {
 
     return {
         open: false,
+        // Kapan widget pertama dibuka (jebakan waktu anti-bot: manusia butuh > 1,5 detik untuk mengisi form).
+        openedAt: null,
         session: readStore(),
         conversation: null,
         messages: [],
@@ -58,6 +60,7 @@ export function registerChatWidget(Alpine, { getEcho }) {
             this.schedulePoll();
 
             this.$watch('open', (value) => {
+                if (value && !this.openedAt) this.openedAt = Date.now();
                 if (value) {
                     this.markRead();
                     this.$nextTick(() => {
@@ -185,6 +188,7 @@ export function registerChatWidget(Alpine, { getEcho }) {
             body.append('visitor_id', window.codevasVisitorId());
             body.append('page_url', window.location.href.split('?')[0]);
             body.append('website', this.$refs.honeypot?.value ?? '');
+            if (this.openedAt) body.append('elapsed', String(Date.now() - this.openedAt));
             if (this.file) body.append('file', this.file);
 
             try {

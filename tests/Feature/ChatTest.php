@@ -134,7 +134,7 @@ class ChatTest extends TestCase
         $this->assertCount(1, $this->broadcasted(ChatConversationChanged::class));
 
         // Admin offline → email notifikasi ke admin.
-        Mail::assertSent(NewChatMessageMail::class, fn ($mail) => $mail->hasTo('hello@codevas.id'));
+        Mail::assertQueued(NewChatMessageMail::class, fn ($mail) => $mail->hasTo('hello@codevas.id'));
     }
 
     public function test_honeypot_blocks_bots(): void
@@ -230,11 +230,11 @@ class ChatTest extends TestCase
 
         Cache::put('realtime.presence', [], 60);
         $data = $this->startChat(['email' => 'budi@example.com']);
-        Mail::assertSent(NewChatMessageMail::class, 1);
+        Mail::assertQueued(NewChatMessageMail::class, 1);
 
         // Pesan berikutnya dalam 10 menit tidak mengirim email lagi.
         $this->postJson("/chat/{$data['conversation']['id']}/messages", ['body' => 'Halo?'], ['X-Chat-Token' => $data['token']]);
-        Mail::assertSent(NewChatMessageMail::class, 1);
+        Mail::assertQueued(NewChatMessageMail::class, 1);
     }
 
     public function test_visitor_gets_email_reply_only_when_away(): void
@@ -246,12 +246,12 @@ class ChatTest extends TestCase
 
         Cache::put('realtime.presence', ['v-'.$visitorId], 60);
         $this->postJson("/app/cms/chat/{$id}/messages", ['body' => 'Balasan saat online'])->assertCreated();
-        Mail::assertNotSent(ChatReplyMail::class);
+        Mail::assertNotQueued(ChatReplyMail::class);
 
         Cache::put('realtime.presence', [], 60);
         $this->postJson("/app/cms/chat/{$id}/messages", ['body' => 'Balasan saat offline <b>tebal</b>'])->assertCreated();
 
-        Mail::assertSent(ChatReplyMail::class, function (ChatReplyMail $mail) use ($data) {
+        Mail::assertQueued(ChatReplyMail::class, function (ChatReplyMail $mail) use ($data) {
             $html = $mail->render();
 
             return $mail->hasTo('rina@example.com')

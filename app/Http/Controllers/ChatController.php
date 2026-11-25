@@ -10,6 +10,7 @@ use App\Services\ChatService;
 use App\Support\Locales;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -26,8 +27,17 @@ class ChatController extends Controller
     {
         abort_unless($this->chat->enabled(), 404);
 
-        // Honeypot anti-bot.
-        if (filled($request->input('website'))) {
+        // Anti-bot: kolom jebakan terisi, atau form dikirim terlalu cepat setelah widget dibuka.
+        // Dicatat sebagai peringatan agar pengunjung asli yang tersaring terlihat di Mode Developer.
+        $elapsed = $request->input('elapsed');
+        $reason = match (true) {
+            filled($request->input('website')) => 'kolom jebakan terisi',
+            is_numeric($elapsed) && (int) $elapsed < 1500 => 'terkirim '.(int) $elapsed.' ms setelah widget dibuka',
+            default => null,
+        };
+        if ($reason) {
+            Log::warning("Chat ditolak sebagai bot ({$reason}).", ['ip' => $request->ip(), 'user_agent' => Str::limit((string) $request->userAgent(), 200)]);
+
             return response()->json(['message' => 'OK'], 202);
         }
 

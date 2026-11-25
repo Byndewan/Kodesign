@@ -2,6 +2,9 @@
 // memakai Inertia + Vue di resources/js/inertia.
 import Alpine from 'alpinejs';
 import { toggleTheme, watchSystemTheme } from './theme';
+import { installErrorBeacon } from './error-beacon';
+
+installErrorBeacon();
 
 window.toggleTheme = toggleTheme;
 window.Alpine = Alpine;

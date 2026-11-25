@@ -7,6 +7,9 @@ import AuthLayout from './layouts/AuthLayout.vue';
 import PublicLayout from './layouts/PublicLayout.vue';
 import { i18nPlugin } from './lib/i18n';
 import ConfirmDialog from './components/ConfirmDialog.vue';
+import { installErrorBeacon, reportError } from '../error-beacon';
+
+installErrorBeacon();
 
 window.toggleTheme = toggleTheme;
 
@@ -25,6 +28,7 @@ createInertiaApp({
 
     // Layout persisten: sidebar/topbar tidak di-render ulang saat pindah halaman.
     layout: (name) => {
+        if (name === 'Error') return null; // halaman error berdiri sendiri (tanpa menu)
         if (name.startsWith('Portal/Auth/')) return AuthLayout;
         if (name.startsWith('Portal/Public/')) return PublicLayout;
         if (name.startsWith('Portal/')) return PortalLayout;
@@ -37,6 +41,11 @@ createInertiaApp({
         app.use(plugin);
         app.use(i18nPlugin);
         app.config.globalProperties.route = window.route;
+        // Error di komponen Vue tidak sampai ke window.onerror: laporkan juga.
+        app.config.errorHandler = (error) => {
+            console.error(error);
+            reportError(error, { kind: 'vue' });
+        };
         app.mount(el);
     },
 

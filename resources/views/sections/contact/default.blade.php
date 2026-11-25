@@ -83,14 +83,16 @@
                         </div>
                     @endif
 
-                    <form method="POST" action="{{ route('contact.store') }}" x-data="{ sending: false }" @submit="sending = true" novalidate class="space-y-5">
+                    <form method="POST" action="{{ route('contact.store') }}" x-data="{ sending: false, shownAt: Date.now() }" @submit="sending = true; $refs.elapsed.value = Date.now() - shownAt" novalidate class="space-y-5">
                         @csrf
 
-                        {{-- Honeypot anti-spam: disembunyikan dari manusia --}}
-                        <div class="absolute -left-[9999px] h-0 w-0 overflow-hidden" aria-hidden="true">
+                        {{-- Jebakan bot: disembunyikan total (hidden) agar autofill browser tidak mengisinya; bot tetap mengisi. --}}
+                        <div hidden aria-hidden="true">
                             <label for="company_website_{{ $section->id }}">Website</label>
                             <input type="text" id="company_website_{{ $section->id }}" name="company_website" tabindex="-1" autocomplete="off">
                         </div>
+                        {{-- Jebakan waktu: dihitung di browser (section ini di-cache, jadi cap waktu dari server akan basi). --}}
+                        <input type="hidden" name="elapsed" x-ref="elapsed" value="">
 
                         <div class="grid gap-5 sm:grid-cols-2">
                             @foreach (['name' => ['text', 'name', __('site.contact.placeholder_name')], 'email' => ['email', 'email', __('site.contact.placeholder_email')]] as $field => [$type, $autocomplete, $placeholder])

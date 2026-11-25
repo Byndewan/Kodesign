@@ -165,8 +165,11 @@ class BusinessTest extends TestCase
         $this->assertSame(2, $client->projects()->count());
         Mail::assertQueued(ClientNotification::class, fn ($mail) => $mail->type === 'new_project');
 
-        // Tidak bisa di-deal dua kali.
-        $this->post(route('app.leads.convert', $lead2), ['client' => ['name' => 'x', 'email' => 'x@x.co', 'locale' => 'id'], 'project' => ['title' => 'x']])->assertStatus(422);
+        // Tidak bisa di-deal dua kali (mis. klik ganda) → pesan jelas, tidak ada project/klien ganda.
+        $this->post(route('app.leads.convert', $lead2), ['client' => ['name' => 'x', 'email' => 'x@x.co', 'locale' => 'id'], 'project' => ['title' => 'x']])
+            ->assertSessionHas('error', fn ($msg) => str_contains($msg, 'sudah dikonversi'));
+        $this->assertSame(2, $client->projects()->count());
+        $this->assertSame(1, Client::query()->count());
     }
 
     public function test_deal_validates_trello_link(): void
@@ -188,9 +191,14 @@ class BusinessTest extends TestCase
         [, $client, $project] = $this->deal();
         auth('web')->logout();
 
-        // Link palsu ditolak.
-        $this->get(route('portal.activate', ['client' => $client->id, 'hash' => 'x']))->assertForbidden();
-        $this->get(str_replace('hash=', 'hash=x', $client->activationUrl()))->assertForbidden();
+        // Link palsu/kedaluwarsa → diarahkan ke "lupa password" dengan penjelasan (bukan halaman 403 mentah).
+        $this->get(route('portal.activate', ['client' => $client->id, 'hash' => 'x']))
+            ->assertRedirect(route('portal.password.request'))->assertSessionHas('error', __('errors.link_expired.activation'));
+        $this->get(str_replace('hash=', 'hash=x', $client->activationUrl()))->assertRedirect(route('portal.password.request'));
+        $old = $client->activationUrl(); // berlaku 7 hari
+        $this->travel(8)->days();
+        $this->get($old)->assertRedirect(route('portal.password.request'));
+        $this->travelBack();
 
         $url = $client->activationUrl();
         $this->get($url)->assertOk()->assertInertia(fn (Assert $page) => $page->component('Portal/Auth/Activate')->where('client.email', 'sari@klien.co'));
@@ -294,8 +302,18 @@ class BusinessTest extends TestCase
         $this->assertSame(49, $project->fresh()->progress); // 10 + 20 + 19
         Mail::assertQueued(TeamNotification::class, fn ($mail) => str_contains($mail->title, 'Tahapan disetujui'));
 
-        // Tidak bisa menyetujui tahapan yang tidak sedang ditinjau.
-        $this->post(route('portal.milestones.approve', $milestones[3]))->assertStatus(422);
+        // Tidak bisa menyetujui tahapan yang tidak sedang ditinjau (atau sudah disetujui / klik ganda)
+        // → pesan jelas di halaman semula, bukan halaman error.
+        $this->post(route('portal.milestones.approve', $milestones[3]))->assertSessionHas('error', __('portal.project.not_awaiting'));
+        $this->post(route('portal.milestones.approve', $milestones[1]))->assertSessionHas('error');
+        $this->assertSame(MilestoneStatus::Pending, $milestones[3]->fresh()->status);
+
+        // Project dibatalkan → tidak bisa menyetujui / mengirim permintaan / mengunggah.
+        $project->forceFill(['status' => 'cancelled'])->save();
+        $milestones[3]->update(['status' => 'review']);
+        $this->post(route('portal.milestones.approve', $milestones[3]))->assertSessionHas('error', __('portal.project.cancelled_locked'));
+        $this->post(route('portal.requests.store', $project->code), ['title' => 'Revisi', 'type' => 'revision', 'priority' => 'normal'])->assertSessionHas('error');
+        $this->assertSame(0, $project->requests()->count());
     }
 
     public function test_status_done_and_manual_progress(): void
@@ -368,7 +386,8 @@ class BusinessTest extends TestCase
 
         $public = ProjectFile::query()->where('name', 'desain.pdf')->firstOrFail();
         $this->get($public->url())->assertOk()->assertHeader('X-Content-Type-Options', 'nosniff');
-        $this->get(route('files.download', $public))->assertForbidden();
+        // Link tanpa tanda tangan / kedaluwarsa → kembali ke dashboard dengan penjelasan.
+        $this->get(route('files.download', $public))->assertRedirect(route('app.dashboard'))->assertSessionHas('error', __('errors.link_expired.download'));
 
         auth('web')->logout();
         $this->actingAs($this->activate($client), 'client')->get("/portal/projects/{$project->code}")

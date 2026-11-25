@@ -31,6 +31,7 @@ use App\Services\ImageService;
 use App\Services\Settings;
 use App\Support\AuthSessions;
 use App\Support\ContentCache;
+use App\Support\Errors\ErrorReporter;
 use App\Support\Locales;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -38,7 +39,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
+use Illuminate\Queue\Events\JobProcessing;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
@@ -53,6 +56,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(Settings::class);
         $this->app->singleton(ImageService::class);
         $this->app->scoped(ContentCache::class);
+        // Satu instance per proses: menyimpan kode error per exception (WeakMap) untuk log & tampilan.
+        $this->app->singleton(ErrorReporter::class);
     }
 
     public function boot(): void
@@ -80,6 +85,10 @@ class AppServiceProvider extends ServiceProvider
             'profit_share' => ProfitShare::class,
             'review' => Review::class,
         ]);
+
+        // Error di proses latar dicatat beserta nama job-nya (Mode Developer).
+        Queue::before(fn (JobProcessing $e) => app(ErrorReporter::class)->setJob($e->job->resolveName()));
+        Queue::after(fn () => app(ErrorReporter::class)->setJob(null));
 
         // Setiap login (termasuk lewat "Ingat saya") mengikat sesi ke password saat ini.
         Event::listen(Login::class, fn (Login $e) => AuthSessions::remember(request(), $e->guard, $e->user));
@@ -109,6 +118,10 @@ class AppServiceProvider extends ServiceProvider
             Limit::perDay(20)->by('contact-day:'.$request->ip()),
         ]);
 
+        RateLimiter::for('browser-errors', fn (Request $request) => [
+            Limit::perMinute(20)->by('browser-errors:'.$request->ip()),
+            Limit::perDay(300)->by('browser-errors-day:'.$request->ip()),
+        ]);
         RateLimiter::for('chat-start', fn (Request $request) => [
             Limit::perMinute(5)->by('chat-start:'.$request->ip()),
             Limit::perDay(30)->by('chat-start-day:'.$request->ip()),

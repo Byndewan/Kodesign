@@ -28,6 +28,9 @@
                                    class="text-[15px] text-fg-muted transition hover:text-fg">{{ $item['label'] }}</a>
                             </li>
                         @endforeach
+                        <li>
+                            <a href="{{ auth('client')->check() ? route('portal.dashboard') : route('portal.login') }}" class="text-[15px] text-fg-muted transition hover:text-fg">{{ __('site.portal.login') }}</a>
+                        </li>
                     </ul>
                 </div>
             @endif

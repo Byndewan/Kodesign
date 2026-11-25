@@ -15,6 +15,7 @@ const props = defineProps({
     projects: Array,
     ppnEnabled: Boolean,
     ppnRate: Number,
+    termsByLocale: Object,
 });
 
 const editing = computed(() => !!props.invoice);
@@ -41,8 +42,11 @@ const form = useForm({ ...source, issue: false });
 const clientOptions = computed(() => props.clients.map((c) => ({ value: c.id, label: `${c.name}${c.company ? ' — ' + c.company : ''}` })));
 const projectOptions = computed(() => props.projects.filter((p) => p.client_id === form.client_id).map((p) => ({ value: p.id, label: `${p.code} — ${p.title}` })));
 
-// Ganti klien → project lama yang bukan milik klien itu dilepas.
+// Ganti klien → project lama yang bukan milik klien itu dilepas, dan syarat default ikut bahasa
+// klien (bila belum diubah manual) agar klien berbahasa Inggris tidak menerima syarat berbahasa Indonesia.
 watch(() => form.client_id, () => {
+    const locale = props.clients.find((c) => c.id === form.client_id)?.locale === 'en' ? 'en' : 'id';
+    if (Object.values(props.termsByLocale ?? {}).includes(form.terms)) form.terms = props.termsByLocale[locale];
     if (form.client_project_id && !projectOptions.value.some((p) => p.value === form.client_project_id)) form.client_project_id = null;
 });
 

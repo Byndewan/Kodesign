@@ -2,6 +2,7 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\TracksDelivery;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Quote;
@@ -20,7 +21,10 @@ use Illuminate\Queue\SerializesModels;
  */
 class ClientNotification extends Mailable implements ShouldQueue
 {
-    use Queueable, SerializesModels;
+    use Queueable, SerializesModels, TracksDelivery;
+
+    /** Jenis email berisi link rahasia (aktivasi akun, reset password): tidak disimpan untuk dikirim ulang. */
+    private const SECRET_TYPES = ['invite', 'reset'];
 
     /**
      * @param  array<string, mixed>  $params  parameter terjemahan (:name, :project, …)
@@ -46,6 +50,16 @@ class ClientNotification extends Mailable implements ShouldQueue
     public function content(): Content
     {
         return new Content(view: 'mail.portal.client', text: 'mail.portal.client-text');
+    }
+
+    public function resendable(): bool
+    {
+        return ! in_array($this->type, self::SECRET_TYPES, true);
+    }
+
+    public function mailLogType(): ?string
+    {
+        return $this->type;
     }
 
     /** @return list<Attachment> */

@@ -15,10 +15,14 @@ watch(() => page.url, () => (menu.value = false));
 
 const logout = () => router.post(route('portal.logout'));
 
+// Developer sedang "Lihat sebagai klien" (hanya-baca).
+const viewAs = computed(() => page.props.viewAs);
+const stopViewAs = () => router.post(route('portal.view-as.stop'));
+
 // Tagihan baru / pembayaran diterima → toast di halaman portal mana pun.
 let stop = () => {};
 onMounted(() => {
-    if (!client.value) return;
+    if (!client.value || viewAs.value) return;
     stop = listen(`client.${client.value.id}`, '.billing.changed', (e) => {
         if (e.client_message) window.dispatchEvent(new CustomEvent('app-toast', { detail: { message: e.client_message, type: 'info' } }));
     });
@@ -30,6 +34,12 @@ const toggleTheme = () => window.toggleTheme?.();
 <template>
     <div class="min-h-dvh bg-surface">
         <header class="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-lg">
+            <div v-if="viewAs" class="bg-warning text-sm text-black" role="status">
+                <div class="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2 sm:px-6">
+                    <p class="flex items-center gap-2"><AppIcon name="eye" class="size-4 shrink-0" /> <span>Lihat sebagai klien: <strong>{{ viewAs.client }}</strong> · hanya-baca, semua aksi diblokir · tercatat di riwayat klien</span></p>
+                    <button type="button" class="rounded-full bg-black/85 px-3 py-1 text-xs font-semibold text-white hover:bg-black" @click="stopViewAs">Selesai</button>
+                </div>
+            </div>
             <div class="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4 sm:px-6">
                 <Link :href="route('portal.dashboard')" class="flex items-center gap-2">
                     <img v-if="page.props.site?.logo" :src="page.props.site.logo" :alt="page.props.site.name" class="h-7 w-auto" />
@@ -71,7 +81,7 @@ const toggleTheme = () => window.toggleTheme?.();
                         <Link :href="route('portal.billing')" class="admin-nav-link sm:hidden"><AppIcon name="receipt" class="size-4" /> {{ t('nav.invoices') }}</Link>
                         <Link :href="route('portal.profile')" class="admin-nav-link"><AppIcon name="user" class="size-4" /> {{ t('nav.profile') }}</Link>
                         <a :href="page.props.site?.home" class="admin-nav-link"><AppIcon name="external" class="size-4" /> {{ t('nav.website') }}</a>
-                        <button type="button" class="admin-nav-link w-full" @click="logout"><AppIcon name="log-out" class="size-4" /> {{ t('nav.logout') }}</button>
+                        <button v-if="!viewAs" type="button" class="admin-nav-link w-full" @click="logout"><AppIcon name="log-out" class="size-4" /> {{ t('nav.logout') }}</button>
                     </div>
                 </div>
             </div>

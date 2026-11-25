@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppIcon from '../../components/AppIcon.vue';
 import AppModal from '../../components/AppModal.vue';
@@ -14,6 +14,7 @@ import { date, dateTime, relative } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import { listen, reloadSoon } from '../../lib/realtime';
 import { confirmDialog } from '../../lib/confirm';
+import { acceptFrom, checkFiles } from '../../lib/files';
 
 const props = defineProps({
     project: Object,
@@ -49,6 +50,21 @@ const submitReview = () => reviewForm.post(route('portal.review.store', props.pr
 const page = usePage();
 const tabs = ['overview', 'milestones', 'requests', 'files', 'activity'];
 const active = ref(tabs.includes(props.tab) ? props.tab : 'overview');
+
+// Project dibatalkan: riwayat tetap terlihat, tapi tidak bisa mengirim permintaan/komentar/file/persetujuan.
+const locked = computed(() => props.project.status?.value === 'cancelled');
+
+// Tab di HP bisa digeser: beri bayangan di tepi kanan selama masih ada tab tersembunyi,
+// dan geser tab aktif agar selalu terlihat.
+const tabNav = ref(null);
+const tabsMore = ref(false);
+const measureTabs = () => {
+    const nav = tabNav.value;
+    tabsMore.value = !!nav && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4;
+};
+watch(active, () => nextTick(() => {
+    tabNav.value?.querySelector('[aria-selected="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+}));
 
 watch(active, (value) => {
     const url = new URL(window.location.href);
@@ -93,10 +109,31 @@ const submitRequest = () => requestForm.post(route('portal.requests.store', prop
     },
 });
 
+// ---------------------------------------------------------------- file: dicek di browser dulu
+const uploadRules = computed(() => ({ maxMb: props.options.upload.max_mb, extensions: props.options.upload.extensions, maxCount: props.options.upload.max_count }));
+const fileProblem = (problem) => (problem ? t(`files.${{ count: 'too_many', size: 'too_large', type: 'wrong_type' }[problem.code]}`, problem) : '');
+const firstFileError = (errors) => errors.files || Object.entries(errors).find(([key]) => key.startsWith('files.'))?.[1] || '';
+
+const requestFileError = ref('');
+const pickRequestFiles = (event) => {
+    const files = Array.from(event.target.files || []);
+    const problem = checkFiles(files, uploadRules.value);
+    requestFileError.value = fileProblem(problem);
+    requestForm.files = problem ? [] : files;
+    if (problem) event.target.value = '';
+};
+
 const uploadForm = useForm({ files: [] });
 const fileInput = ref(null);
+const uploadError = ref('');
 const upload = (event) => {
-    uploadForm.files = Array.from(event.target.files || []);
+    const files = Array.from(event.target.files || []);
+    uploadError.value = fileProblem(checkFiles(files, uploadRules.value));
+    if (uploadError.value) {
+        event.target.value = '';
+        return;
+    }
+    uploadForm.files = files;
     if (!uploadForm.files.length) return;
     uploadForm.post(route('portal.files.store', props.project.code), {
         forceFormData: true,
@@ -116,8 +153,13 @@ onMounted(() => {
         reloadSoon(['project', 'milestones', 'requests', 'files', 'updates', 'activities']),
     );
     if (props.openRequest) requestAnimationFrame(() => document.getElementById(`request-${props.openRequest}`)?.scrollIntoView({ block: 'center' }));
+    measureTabs();
+    window.addEventListener('resize', measureTabs);
 });
-onBeforeUnmount(() => stop());
+onBeforeUnmount(() => {
+    stop();
+    window.removeEventListener('resize', measureTabs);
+});
 </script>
 
 <template>
@@ -147,8 +189,9 @@ onBeforeUnmount(() => stop());
         <div class="mt-5 flex flex-wrap gap-2">
             <a v-if="project.trello_url" :href="project.trello_url" target="_blank" rel="noopener" class="admin-btn admin-btn-secondary"><AppIcon name="kanban" class="size-4" /> {{ t('project.trello') }}</a>
             <a v-if="project.spreadsheet_url" :href="project.spreadsheet_url" target="_blank" rel="noopener" class="admin-btn admin-btn-secondary"><AppIcon name="table" class="size-4" /> {{ t('project.sheet') }}</a>
-            <button type="button" class="admin-btn admin-btn-accent" @click="showRequestForm = true"><AppIcon name="plus" class="size-4" /> {{ t('request.new') }}</button>
+            <button v-if="!locked" type="button" class="admin-btn admin-btn-accent" @click="showRequestForm = true"><AppIcon name="plus" class="size-4" /> {{ t('request.new') }}</button>
         </div>
+        <p v-if="locked" class="mt-5 flex items-start gap-2 rounded-lg border border-warning/40 bg-warning/10 p-3 text-sm"><AppIcon name="lock" class="mt-0.5 size-4 shrink-0 text-warning" /> {{ t('project.cancelled_locked') }}</p>
     </section>
 
     <!-- Ulasan -->
@@ -186,7 +229,7 @@ onBeforeUnmount(() => stop());
     </section>
 
     <!-- Persetujuan -->
-    <section v-if="awaiting.length" class="mt-4 space-y-2">
+    <section v-if="awaiting.length && !locked" class="mt-4 space-y-2">
         <div v-for="m in awaiting" :key="m.id" class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-info/30 bg-info/8 p-4">
             <p class="text-sm"><AppIcon name="flag" class="mr-1 inline size-4 text-info" /> <strong>{{ m.title }}</strong> — {{ t('milestone_status.review') }}</p>
             <button type="button" class="admin-btn admin-btn-accent" :disabled="approving === m.id" @click="approve(m)"><AppIcon name="check" class="size-4" /> {{ t('project.approve') }}</button>
@@ -194,14 +237,20 @@ onBeforeUnmount(() => stop());
     </section>
 
     <!-- Tab -->
-    <nav class="scrollbar-none mt-6 flex gap-1 overflow-x-auto border-b border-border" role="tablist">
-        <button v-for="key in tabs" :key="key" type="button" role="tab" :aria-selected="active === key" @click="active = key"
-                class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium transition"
-                :class="active === key ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'">
-            {{ t(`project.tabs.${key}`) }}
-            <span v-if="key === 'requests' && requests.length" class="ml-1 rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums">{{ requests.length }}</span>
-        </button>
-    </nav>
+    <div class="relative mt-6">
+        <nav ref="tabNav" class="scrollbar-none flex gap-1 overflow-x-auto border-b border-border" role="tablist" @scroll.passive="measureTabs">
+            <button v-for="key in tabs" :key="key" type="button" role="tab" :aria-selected="active === key" @click="active = key"
+                    class="-mb-px shrink-0 border-b-2 px-3 py-2.5 text-sm font-medium transition"
+                    :class="active === key ? 'border-accent text-fg' : 'border-transparent text-fg-muted hover:text-fg'">
+                {{ t(`project.tabs.${key}`) }}
+                <span v-if="key === 'requests' && requests.length" class="ml-1 rounded-full bg-surface-2 px-1.5 text-[11px] tabular-nums">{{ requests.length }}</span>
+            </button>
+        </nav>
+        <!-- Masih ada tab di kanan (layar sempit) → bayangan + panah sebagai petunjuk bisa digeser. -->
+        <div v-if="tabsMore" class="pointer-events-none absolute inset-y-0 right-0 flex w-12 items-center justify-end bg-gradient-to-l from-bg via-bg/80 to-transparent" aria-hidden="true">
+            <AppIcon name="chevron-right" class="size-4 text-fg-subtle" />
+        </div>
+    </div>
 
     <div class="mt-6">
         <!-- Ringkasan -->
@@ -247,7 +296,7 @@ onBeforeUnmount(() => stop());
                     </div>
                     <div class="flex items-center gap-2">
                         <StatusBadge :status="m.status" />
-                        <button v-if="m.status.value === 'review'" type="button" class="admin-btn admin-btn-accent h-8" :disabled="approving === m.id" @click="approve(m)">
+                        <button v-if="m.status.value === 'review' && !locked" type="button" class="admin-btn admin-btn-accent h-8" :disabled="approving === m.id" @click="approve(m)">
                             <AppIcon name="check" class="size-4" /> {{ t('project.approve') }}
                         </button>
                     </div>
@@ -267,11 +316,11 @@ onBeforeUnmount(() => stop());
 
         <!-- Permintaan -->
         <div v-else-if="active === 'requests'" class="space-y-3">
-            <div class="flex justify-end">
+            <div v-if="!locked" class="flex justify-end">
                 <button type="button" class="admin-btn admin-btn-accent" @click="showRequestForm = true"><AppIcon name="plus" class="size-4" /> {{ t('request.new') }}</button>
             </div>
             <RequestThread v-for="r in requests" :key="r.id" :request="r" viewer="client" :open="openRequest === r.id"
-                           :comment-url="route('portal.requests.comment', r.id)" :labels="threadLabels" />
+                           :comment-url="locked ? null : route('portal.requests.comment', r.id)" :labels="threadLabels" />
             <div v-if="!requests.length" class="admin-card"><EmptyState icon="message" :title="t('request.title')" :text="t('request.empty')" /></div>
         </div>
 
@@ -279,12 +328,13 @@ onBeforeUnmount(() => stop());
         <div v-else-if="active === 'files'" class="admin-card p-5">
             <div class="flex flex-wrap items-center justify-between gap-3">
                 <h2 class="font-semibold">{{ t('project.tabs.files') }}</h2>
-                <label class="admin-btn admin-btn-secondary cursor-pointer" :class="{ 'pointer-events-none opacity-50': uploadForm.processing }">
+                <label v-if="!locked" class="admin-btn admin-btn-secondary cursor-pointer" :class="{ 'pointer-events-none opacity-50': uploadForm.processing }">
                     <AppIcon name="upload" class="size-4" /> {{ uploadForm.processing ? '…' : t('project.upload') }}
-                    <input ref="fileInput" type="file" multiple class="sr-only" @change="upload" />
+                    <input ref="fileInput" type="file" multiple class="sr-only" :accept="acceptFrom(options.upload.extensions)" @change="upload" />
                 </label>
             </div>
-            <p v-if="Object.keys(uploadForm.errors).length" class="mt-2 text-xs text-danger">{{ Object.values(uploadForm.errors)[0] }}</p>
+            <p v-if="!locked" class="mt-1 text-xs text-fg-subtle">{{ t('files.hint', { max: options.upload.max_mb }) }}</p>
+            <p v-if="uploadError || firstFileError(uploadForm.errors)" class="mt-2 text-sm text-danger">{{ uploadError || firstFileError(uploadForm.errors) }}</p>
             <FileList v-if="files.length" :files="files" class="mt-3" />
             <EmptyState v-else icon="file" :title="t('project.no_files')" />
         </div>
@@ -306,8 +356,9 @@ onBeforeUnmount(() => stop());
             <FormField v-model="requestForm.description" type="textarea" :rows="5" :label="t('request.description')" :placeholder="t('request.description_placeholder')" :error="requestForm.errors.description" />
             <div>
                 <span class="admin-label">{{ t('request.attachments') }}</span>
-                <input type="file" multiple class="block w-full text-sm text-fg-muted file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium" @change="requestForm.files = Array.from($event.target.files || [])" />
-                <p v-if="requestForm.errors['files.0'] || requestForm.errors.files" class="mt-1 text-xs text-danger">{{ requestForm.errors['files.0'] || requestForm.errors.files }}</p>
+                <input type="file" multiple :accept="acceptFrom(options.upload.extensions)" class="block w-full text-sm text-fg-muted file:mr-3 file:rounded-lg file:border-0 file:bg-surface-2 file:px-3 file:py-2 file:text-sm file:font-medium" @change="pickRequestFiles" />
+                <p class="mt-1 text-xs text-fg-subtle">{{ t('files.hint', { max: options.upload.max_mb }) }}</p>
+                <p v-if="requestFileError || firstFileError(requestForm.errors)" class="mt-1 text-sm text-danger">{{ requestFileError || firstFileError(requestForm.errors) }}</p>
             </div>
         </form>
         <template #footer>

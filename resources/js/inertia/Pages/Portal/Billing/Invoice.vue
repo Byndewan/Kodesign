@@ -10,8 +10,19 @@ import { date, money } from '../../../lib/format';
 import { listen, reloadSoon } from '../../../lib/realtime';
 import { t } from '../../../lib/i18n';
 import { confirmDialog } from '../../../lib/confirm';
+import { acceptFrom, checkFiles } from '../../../lib/files';
 
-const props = defineProps({ invoice: Object, payments: Array, hasPending: Boolean, pendingAmount: Number, payableAmount: Number, accounts: Array, methods: Array });
+const props = defineProps({ invoice: Object, payments: Array, hasPending: Boolean, pendingAmount: Number, payableAmount: Number, accounts: Array, methods: Array, proof: Object });
+
+// Bukti transfer dicek begitu dipilih (ukuran & format), bukan setelah upload gagal.
+const proofError = ref('');
+const pickProof = (event) => {
+    const file = event.target.files?.[0] ?? null;
+    const problem = file ? checkFiles([file], { maxMb: props.proof.max_mb, extensions: props.proof.extensions }) : null;
+    proofError.value = problem ? t(`files.${problem.code === 'size' ? 'too_large' : 'wrong_type'}`, problem) : '';
+    form.proof = problem ? null : file;
+    if (problem) event.target.value = '';
+};
 
 const page = usePage();
 // Bukti yang sedang diverifikasi sudah menutup sebagian/seluruh sisa → hanya sisanya yang bisa dikirim.
@@ -38,6 +49,7 @@ const accountOptions = computed(() => props.accounts.filter((a) => a.type.value 
 const openPay = () => {
     form.reset();
     form.clearErrors();
+    proofError.value = '';
     form.amount = props.payableAmount;
     form.paid_at = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD lokal
     form.method = props.accounts[0]?.type.value ?? 'bank';
@@ -182,9 +194,9 @@ onBeforeUnmount(() => stop());
             <FormField v-model="form.reference" :label="t('billing.reference')" class="sm:col-span-2" :error="form.errors.reference" />
             <label class="sm:col-span-2">
                 <span class="admin-label">{{ t('billing.proof') }}<span class="text-danger">*</span></span>
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" class="admin-input py-1.5" required @input="form.proof = $event.target.files[0]" />
+                <input type="file" :accept="acceptFrom(proof.extensions)" class="admin-input py-1.5" required @change="pickProof" />
                 <p class="mt-1 text-xs text-fg-subtle">{{ t('billing.proof_hint') }}</p>
-                <p v-if="form.errors.proof" class="mt-1.5 text-[13px] text-danger">{{ form.errors.proof }}</p>
+                <p v-if="proofError || form.errors.proof" class="mt-1.5 text-[13px] text-danger">{{ proofError || form.errors.proof }}</p>
             </label>
             <FormField v-model="form.notes" type="textarea" :rows="2" :label="t('billing.notes')" class="sm:col-span-2" />
             <p class="text-xs text-fg-muted sm:col-span-2">{{ t('billing.withholding_hint') }}</p>

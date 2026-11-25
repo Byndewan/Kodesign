@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'files' => [
+        'too_large' => ':name is too large (max :max MB per file). Please shrink or compress it first.',
+        'wrong_type' => ':name is not a supported format. Allowed formats: :types.',
+        'too_many' => 'You can send up to :max files at once.',
+        'hint' => 'Max :max MB per file.',
+    ],
     'dialog' => [
         'cancel' => 'Cancel',
         'confirm' => 'Yes, continue',
@@ -84,6 +90,8 @@ return [
         'approve_button' => 'Yes, approve',
         'approve_note' => 'Approval cannot be undone from the portal. If something still needs fixing, send a revision request first.',
         'approved' => 'Milestone approved. Thank you!',
+        'cancelled_locked' => 'This project has been cancelled, so it cannot receive new requests, comments, or files. Contact us if anything needs discussing.',
+        'not_awaiting' => 'This milestone is no longer awaiting approval (it may already be approved or changed by the team). The page now shows the latest data.',
         'tasks' => 'Tasks',
         'no_milestones' => 'Project milestones will appear here.',
         'no_files' => 'No files yet.',

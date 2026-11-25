@@ -125,7 +125,8 @@
 
                 {{-- Form mulai chat --}}
                 <form x-show="!started && !loading" x-cloak @submit.prevent="start()" class="space-y-3 pt-2" novalidate>
-                    <div class="absolute -left-[9999px]" aria-hidden="true">
+                    {{-- Jebakan bot: disembunyikan total (hidden) agar autofill browser tidak mengisinya; bot tetap mengisi. --}}
+                    <div hidden aria-hidden="true">
                         <input type="text" x-ref="honeypot" tabindex="-1" autocomplete="off">
                     </div>
                     <div>

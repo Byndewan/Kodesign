@@ -112,7 +112,6 @@ class ProjectSheetBuilder
     /** Deskripsi aktivitas dalam bahasa klien (fallback ke deskripsi tersimpan). */
     public function describe(Activity $activity, string $locale): string
     {
-        $key = "portal.activity.{$activity->event}";
         $params = (array) $activity->properties;
 
         // Status disimpan sebagai kunci → diterjemahkan sesuai jenis kejadian.
@@ -127,8 +126,24 @@ class ProjectSheetBuilder
 
         unset($params['status_key']);
 
-        $translated = trans($key, $params, $locale);
+        // Nama kejadian memakai titik ("invoice.issued"), yang oleh trans() dibaca sebagai tingkat
+        // array → teks tidak pernah ditemukan. Ambil daftar kalimatnya utuh lalu pilih per kejadian.
+        $lines = trans('portal.activity', [], $locale);
+        $line = is_array($lines) ? ($lines[$activity->event] ?? null) : null;
 
-        return $translated === $key ? $activity->description : $translated;
+        if (! is_string($line)) {
+            return $activity->description;
+        }
+
+        // Ganti :param (yang terpanjang dulu agar ":number" tidak terpotong oleh ":n").
+        $replace = [];
+        foreach ($params as $name => $value) {
+            if (is_scalar($value)) {
+                $replace[':'.$name] = (string) $value;
+            }
+        }
+        uksort($replace, fn ($a, $b) => strlen($b) <=> strlen($a));
+
+        return strtr($line, $replace);
     }
 }

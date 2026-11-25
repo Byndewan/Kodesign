@@ -5,6 +5,9 @@ import { isDark, toggleTheme, watchSystemTheme } from './theme';
 import { registerChatWidget } from './chat-widget';
 import { createLiveRefresher } from './live';
 import { visitorId } from './visitor';
+import { installErrorBeacon } from './error-beacon';
+
+installErrorBeacon();
 
 window.Alpine = Alpine;
 window.toggleTheme = toggleTheme;

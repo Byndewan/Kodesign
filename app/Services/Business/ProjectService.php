@@ -9,6 +9,7 @@ use App\Enums\RequestStatus;
 use App\Enums\TaskStatus;
 use App\Events\AdminDataChanged;
 use App\Events\ClientProjectChanged;
+use App\Exceptions\ActionNotAllowed;
 use App\Models\Client;
 use App\Models\ClientProject;
 use App\Models\Lead;
@@ -233,9 +234,16 @@ class ProjectService
     {
         $project = $milestone->project;
 
-        abort_unless($milestone->status === MilestoneStatus::Review, 422, 'Tahapan ini tidak sedang menunggu persetujuan.');
+        // Dikunci: dua klik / dua tab tidak bisa menyetujui dua kali. Status bisa sudah berubah
+        // sejak halaman dibuka (tim mengubahnya) → pesan jelas, bukan halaman error.
+        DB::transaction(function () use ($milestone) {
+            $current = ProjectMilestone::query()->whereKey($milestone->id)->lockForUpdate()->value('status');
+            if ($current !== MilestoneStatus::Review) { // value() mengembalikan enum (ikut cast model)
+                throw new ActionNotAllowed(__('portal.project.not_awaiting'));
+            }
 
-        $milestone->update(['status' => MilestoneStatus::Approved, 'approved_at' => now()]);
+            $milestone->update(['status' => MilestoneStatus::Approved, 'approved_at' => now()]);
+        });
 
         ActivityLog::project($project, 'milestone.approved', "Tahapan \"{$milestone->title}\" disetujui klien", true, $milestone, ['title' => $milestone->title]);
 

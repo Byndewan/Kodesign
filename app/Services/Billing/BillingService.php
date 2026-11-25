@@ -53,6 +53,14 @@ class BillingService
     public function createQuote(array $data, ?Lead $lead = null, ?Client $client = null, ?ClientProject $project = null): Quote
     {
         $client ??= $project?->client;
+
+        // Penawaran dari menu Penawaran (tanpa memilih lead/klien) disambungkan lewat email penerima:
+        // klien terdaftar → lead yang masih berjalan → lead baru. Tanpa ini penawaran "yatim": tidak masuk
+        // pipeline, tidak ikut saat Deal, dan tidak bisa dibuatkan invoice.
+        if (! $lead && ! $client && filled($data['recipient_email'] ?? null)) {
+            [$lead, $client] = $this->linkByEmail($data);
+        }
+
         $locale = $data['locale'] ?? $client?->preferredLocale() ?? 'id';
         $issue = isset($data['issue_date']) ? now()->parse($data['issue_date']) : today();
 
@@ -212,12 +220,7 @@ class BillingService
             throw new BillingException('Hanya penawaran yang sudah diterima yang bisa dibuatkan invoice.');
         }
 
-        $project ??= $quote->project;
-        $client = $quote->client ?? $project?->client;
-
-        if (! $client) {
-            throw new BillingException('Penawaran ini masih untuk lead. Klik "Deal" di lead terlebih dahulu agar klien dibuat.');
-        }
+        [$client, $project] = $this->quoteParties($quote, $project);
 
         return $this->createInvoice($client, [
             'title' => $quote->title,
@@ -226,6 +229,52 @@ class BillingService
             'ppn' => $quote->ppn_rate > 0,
             'notes' => $quote->notes,
         ], $project, $quote);
+    }
+
+    /**
+     * Termin (mis. DP 50% + pelunasan) langsung dari penawaran yang diterima.
+     *
+     * @param  list<array{label: string, percent: float|int|string, due_date: string}>  $rows
+     */
+    public function installmentsFromQuote(Quote $quote, array $rows): Collection
+    {
+        if ($quote->status !== QuoteStatus::Accepted) {
+            throw new BillingException('Hanya penawaran yang sudah diterima yang bisa dibuatkan invoice.');
+        }
+
+        [, $project] = $this->quoteParties($quote);
+
+        if (! $project) {
+            throw new BillingException('Termin butuh project. Klien ini punya lebih dari satu (atau belum punya) project berjalan — buat termin dari tab Keuangan project yang dimaksud.');
+        }
+
+        return $this->createInstallments($project, $quote->dpp(), $rows, $quote->ppn_rate > 0, $quote);
+    }
+
+    /**
+     * Klien & project untuk invoice dari penawaran. Penawaran lama yang belum tersambung dicarikan
+     * kliennya lewat email penerima (dan project bila klien hanya punya satu yang berjalan).
+     *
+     * @return array{0: Client, 1: ?ClientProject}
+     */
+    protected function quoteParties(Quote $quote, ?ClientProject $project = null): array
+    {
+        $project ??= $quote->project;
+        $client = $quote->client ?? $project?->client;
+
+        if (! $client && ($client = Client::query()->where('email', Str::lower(trim((string) $quote->recipient_email)))->first())) {
+            $openProjects = $client->projects()->whereNotIn('status', ['done', 'cancelled'])->get();
+            $project ??= $openProjects->count() === 1 ? $openProjects->first() : null;
+            $quote->forceFill(['client_id' => $client->id, 'client_project_id' => $quote->client_project_id ?? $project?->id])->save();
+        }
+
+        if (! $client) {
+            throw new BillingException($quote->lead
+                ? "Penawaran ini masih untuk lead \"{$quote->lead->name}\". Klik \"Deal\" di lead tersebut dulu agar klien & project dibuat."
+                : "Penawaran ini belum terhubung ke klien. Lakukan \"Deal\" untuk {$quote->recipient_email} dulu, lalu coba lagi.");
+        }
+
+        return [$client, $project];
     }
 
     // ================================================================ INVOICE
@@ -403,7 +452,7 @@ class BillingService
      * @param  list<array{label: string, percent: float|int|string, due_date: string}>  $rows
      * @return Collection<int, Invoice>
      */
-    public function createInstallments(ClientProject $project, int $base, array $rows, bool $ppn = false): Collection
+    public function createInstallments(ClientProject $project, int $base, array $rows, bool $ppn = false, ?Quote $quote = null): Collection
     {
         $totalPercent = array_sum(array_map(fn ($r) => (float) $r['percent'], $rows));
         if ($base <= 0 || $totalPercent <= 0 || $totalPercent > 100.0001) {
@@ -416,20 +465,22 @@ class BillingService
             $amounts[count($amounts) - 1] = $base - array_sum(array_slice($amounts, 0, -1));
         }
 
-        return DB::transaction(fn () => collect($rows)->map(function ($row, $i) use ($project, $amounts, $ppn) {
+        $name = $quote?->title ?? $project->title;
+
+        return DB::transaction(fn () => collect($rows)->map(function ($row, $i) use ($project, $amounts, $ppn, $quote, $name) {
             $percent = rtrim(rtrim(number_format((float) $row['percent'], 2, ',', ''), '0'), ',');
 
             return $this->createInvoice($project->client, [
-                'title' => "{$project->title} — {$row['label']}",
+                'title' => "{$name} — {$row['label']}",
                 'due_date' => $row['due_date'],
                 'items' => [[
-                    'description' => "{$row['label']} ({$percent}%) — {$project->title}",
+                    'description' => "{$row['label']} ({$percent}%) — {$name}",
                     'qty' => 1,
                     'unit' => null,
                     'price' => $amounts[$i],
                 ]],
                 'ppn' => $ppn,
-            ], $project);
+            ], $project, $quote);
         }));
     }
 
@@ -625,6 +676,38 @@ class BillingService
     }
 
     // ================================================================ util
+
+    /**
+     * Sambungkan penawaran tanpa lead/klien lewat email penerima.
+     *
+     * @return array{0: ?Lead, 1: ?Client}
+     */
+    protected function linkByEmail(array $data): array
+    {
+        $email = Str::lower(trim((string) $data['recipient_email']));
+
+        if ($client = Client::query()->where('email', $email)->first()) {
+            return [null, $client];
+        }
+
+        $lead = Lead::query()->where('email', $email)
+            ->whereNotIn('stage', [LeadStage::Won->value, LeadStage::Lost->value])
+            ->latest('id')->first();
+
+        if (! $lead) {
+            $lead = Lead::query()->create([
+                'name' => $data['recipient_name'] ?? Str::before($email, '@'),
+                'email' => $email,
+                'company' => $data['recipient_company'] ?? null,
+                'source' => 'manual',
+                'stage' => LeadStage::Proposal->value,
+            ]);
+            ActivityLog::lead($lead, 'lead.created', "Lead dibuat dari penawaran untuk {$email}");
+            Realtime::defer(new LeadsChanged($lead->id, "Lead baru dari penawaran: {$lead->name}"), 'leads');
+        }
+
+        return [$lead, null];
+    }
 
     /** @param  array<string, mixed>  $data */
     protected function newPayment(Invoice $invoice, array $data, Client|User $by, ?UploadedFile $proof): Payment

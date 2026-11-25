@@ -38,10 +38,15 @@ class ProfileController extends Controller
         $localeChanged = $client->locale !== $data['locale'];
         $client->update($data);
 
-        // Ganti bahasa → muat ulang penuh agar seluruh teks portal ikut berubah.
-        return $localeChanged
-            ? Inertia::location(route('portal.profile'))
-            : back()->with('status', __('portal.profile.saved'));
+        if (! $localeChanged) {
+            return back()->with('status', __('portal.profile.saved'));
+        }
+
+        // Ganti bahasa → muat ulang penuh agar seluruh teks portal ikut berubah; konfirmasinya
+        // sudah dalam bahasa yang baru dipilih.
+        $request->session()->flash('status', trans('portal.profile.saved', [], $data['locale']));
+
+        return Inertia::location(route('portal.profile'));
     }
 
     public function password(Request $request): RedirectResponse

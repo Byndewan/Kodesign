@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Portal;
 
+use App\Enums\ClientProjectStatus;
 use App\Enums\FileCategory;
 use App\Enums\RequestPriority;
 use App\Enums\RequestType;
+use App\Exceptions\ActionNotAllowed;
 use App\Http\Controllers\Controller;
 use App\Models\Activity;
 use App\Models\ClientProject;
@@ -49,6 +51,8 @@ class ProjectController extends Controller
             'activities' => Activity::query()->with('causer')->where('client_project_id', $project->id)->where('visible_to_client', true)
                 ->latest('id')->limit(100)->get()->map(fn (Activity $a) => Present::activity($a, true, $locale))->all(),
             'options' => [
+                // Aturan upload yang sama dengan validasi server → dicek di browser sebelum dikirim.
+                'upload' => ['extensions' => ProjectService::FILE_MIMES, 'max_mb' => 10, 'max_count' => 5],
                 'types' => array_map(fn (RequestType $t) => ['value' => $t->value, 'label' => __('portal.request_type.'.$t->value)], RequestType::cases()),
                 'priorities' => array_map(fn (RequestPriority $p) => ['value' => $p->value, 'label' => __('portal.priority.'.$p->value)], RequestPriority::cases()),
             ],
@@ -95,6 +99,7 @@ class ProjectController extends Controller
     public function storeRequest(Request $request, ClientProject $project): RedirectResponse
     {
         $this->authorizeProject($request, $project);
+        $this->ensureOpen($project);
 
         $data = $request->validate([
             'title' => ['required', 'string', 'max:200'],
@@ -118,6 +123,7 @@ class ProjectController extends Controller
     public function comment(Request $request, ProjectRequest $projectRequest): RedirectResponse
     {
         $this->authorizeProject($request, $projectRequest->project);
+        $this->ensureOpen($projectRequest->project);
 
         $body = $request->validate(['body' => ['required', 'string', 'max:5000']], [], ['body' => __('portal.request.comments')])['body'];
         $this->projects->comment($projectRequest, $request->user('client'), $body);
@@ -128,6 +134,7 @@ class ProjectController extends Controller
     public function approve(Request $request, ProjectMilestone $milestone): RedirectResponse
     {
         $this->authorizeProject($request, $milestone->project);
+        $this->ensureOpen($milestone->project);
 
         $this->projects->approveMilestone($milestone, $request->user('client'));
 
@@ -137,17 +144,26 @@ class ProjectController extends Controller
     public function upload(Request $request, ClientProject $project): RedirectResponse
     {
         $this->authorizeProject($request, $project);
+        $this->ensureOpen($project);
 
         $request->validate([
             'files' => ['required', 'array', 'max:5'],
             'files.*' => ['file', 'max:10240', 'mimes:'.implode(',', ProjectService::FILE_MIMES)],
-        ], [], ['files.*' => 'file']);
+        ], [], ['files.*' => __('portal.request.attachments')]);
 
         foreach ($request->file('files') as $file) {
             $this->projects->uploadFile($project, $file, $request->user('client'), FileCategory::Asset);
         }
 
         return back()->with('status', __('portal.project.uploaded'));
+    }
+
+    /** Project yang dibatalkan tidak menerima permintaan, komentar, persetujuan, atau file baru. */
+    protected function ensureOpen(ClientProject $project): void
+    {
+        if ($project->status === ClientProjectStatus::Cancelled) {
+            throw new ActionNotAllowed(__('portal.project.cancelled_locked'));
+        }
     }
 
     /** Klien hanya boleh mengakses project miliknya (404 agar tidak membocorkan keberadaan project lain). */

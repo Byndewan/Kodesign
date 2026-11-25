@@ -68,7 +68,7 @@ return [
     ],
     'string' => ':attribute harus berupa teks.',
     'unique' => ':attribute sudah dipakai.',
-    'uploaded' => ':attribute gagal diunggah.',
+    'uploaded' => ':attribute gagal diunggah — kemungkinan ukurannya melebihi batas server. Coba file yang lebih kecil (maks 10 MB) atau kompres dulu.',
     'url' => 'Format :attribute tidak valid.',
 
     // ---- Aturan tambahan (melengkapi terjemahan bawaan Laravel)

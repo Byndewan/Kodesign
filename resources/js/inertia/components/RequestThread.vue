@@ -9,7 +9,8 @@ import { dateTime, initials, relative } from '../lib/format';
 
 const props = defineProps({
     request: { type: Object, required: true },
-    commentUrl: { type: String, required: true },
+    // null = diskusi ditutup (mis. project dibatalkan): riwayat tetap terlihat, form balasan disembunyikan.
+    commentUrl: { type: String, default: null },
     viewer: { type: String, default: 'client' }, // client | team
     open: { type: Boolean, default: false },
     labels: { type: Object, required: true }, // { comments, placeholder, send, you, team }
@@ -61,7 +62,7 @@ const isMine = (author) => (props.viewer === 'client' ? author.type === 'client'
                 </li>
             </ul>
 
-            <form class="mt-4 flex items-end gap-2" @submit.prevent="submit">
+            <form v-if="commentUrl" class="mt-4 flex items-end gap-2" @submit.prevent="submit">
                 <textarea v-model="form.body" rows="2" maxlength="5000" :placeholder="labels.placeholder" class="admin-input flex-1 resize-y"
                           @keydown.enter.ctrl.prevent="submit" @keydown.enter.meta.prevent="submit" />
                 <button type="submit" class="admin-btn admin-btn-primary h-10" :disabled="form.processing || !form.body.trim()">

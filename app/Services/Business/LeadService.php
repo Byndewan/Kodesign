@@ -5,6 +5,7 @@ namespace App\Services\Business;
 use App\Enums\LeadSource;
 use App\Enums\LeadStage;
 use App\Events\LeadsChanged;
+use App\Exceptions\ActionNotAllowed;
 use App\Models\ChatConversation;
 use App\Models\Client;
 use App\Models\ClientProject;
@@ -131,9 +132,13 @@ class LeadService
      */
     public function convert(Lead $lead, array $clientData, array $projectData, bool $withTemplate): array
     {
-        abort_if($lead->stage === LeadStage::Won && $lead->client_project_id, 422, 'Lead ini sudah dikonversi menjadi project.');
-
         [$client, $project, $isNewClient] = DB::transaction(function () use ($lead, $clientData, $projectData, $withTemplate) {
+            // Dikunci & dicek di dalam transaksi: klik "Deal" dua kali tidak membuat project ganda.
+            $locked = Lead::query()->whereKey($lead->id)->lockForUpdate()->first(['id', 'stage', 'client_project_id']);
+            if ($locked->stage === LeadStage::Won && $locked->client_project_id) {
+                throw new ActionNotAllowed('Lead ini sudah dikonversi menjadi project. Muat ulang halaman untuk melihatnya.');
+            }
+
             $email = Str::lower(trim($clientData['email']));
             $client = Client::query()->where('email', $email)->first();
             $isNewClient = ! $client;
@@ -155,9 +160,12 @@ class LeadService
                 'client_project_id' => $project->id,
             ])->save();
 
-            // Penawaran yang dibuat saat masih lead ikut pindah ke klien & project baru.
-            Quote::query()->where('lead_id', $lead->id)->whereNull('client_id')
-                ->update(['client_id' => $client->id, 'client_project_id' => $project->id]);
+            // Penawaran yang dibuat saat masih lead ikut pindah ke klien & project baru — termasuk
+            // penawaran lama yang belum tersambung ke lead mana pun tapi emailnya sama.
+            Quote::query()->whereNull('client_id')
+                ->where(fn ($q) => $q->where('lead_id', $lead->id)
+                    ->orWhere(fn ($w) => $w->whereNull('lead_id')->whereRaw('lower(recipient_email) = ?', [Str::lower((string) $lead->email)])))
+                ->update(['lead_id' => $lead->id, 'client_id' => $client->id, 'client_project_id' => $project->id]);
             $this->update($lead, ['stage' => LeadStage::Won]);
 
             ActivityLog::lead($lead, 'lead.won', "Deal! Project {$project->code} dibuat untuk {$client->name}", $project);

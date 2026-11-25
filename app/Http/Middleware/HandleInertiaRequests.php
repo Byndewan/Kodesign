@@ -6,10 +6,13 @@ use App\Enums\LeadStage;
 use App\Enums\PaymentStatus;
 use App\Models\ChatConversation;
 use App\Models\ContactMessage;
+use App\Models\ErrorGroup;
 use App\Models\Lead;
 use App\Models\Payment;
 use App\Realtime\Realtime;
 use App\Services\Settings;
+use App\Support\Errors\ComponentWatch;
+use App\Support\Errors\ErrorResponder;
 use App\Support\Locales;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -42,14 +45,22 @@ class HandleInertiaRequests extends Middleware
             'can' => fn () => $area === 'app' && $request->user('web') ? [
                 'finance' => $request->user('web')->canManageFinance(),
                 'founder' => $request->user('web')->isFounder(),
+                'developer' => $request->user('web')->isDeveloper(),
             ] : null,
             // "id" unik per flash: reload parsial tidak menampilkan toast yang sama dua kali.
+            // error_ref = error teknis: kode referensi + tombol salin/WhatsApp (tanpa detail teknis).
             'flash' => function () use ($request) {
                 $flash = ['success' => $request->session()->get('status'), 'error' => $request->session()->get('error')];
+                $code = $request->session()->get('error_code');
 
-                return $flash + ['id' => array_filter($flash) ? (string) Str::ulid() : null];
+                return $flash + [
+                    'error_ref' => $code ? ErrorResponder::reference($code) : null,
+                    'id' => array_filter($flash) ? (string) Str::ulid() : null,
+                ];
             },
-            'realtime' => fn () => Realtime::clientConfig(),
+            // Mode "Lihat sebagai klien" tidak membuka koneksi realtime atas nama klien.
+            'realtime' => fn () => $request->attributes->has('view_as') ? null : Realtime::clientConfig(),
+            'viewAs' => fn () => $request->attributes->get('view_as'),
             'locale' => fn () => app()->getLocale(),
             // Teks antarmuka portal (bilingual), dikirim sekali saja per kunjungan.
             'i18n' => $area === 'portal'
@@ -68,7 +79,13 @@ class HandleInertiaRequests extends Middleware
                     'messages' => ContactMessage::query()->unread()->count(),
                     'leads' => Lead::query()->where('stage', LeadStage::New->value)->count(),
                     'payments' => Payment::query()->where('status', PaymentStatus::Pending->value)->count(),
+                    // Jenis error yang belum ditangani (badge menu Mode Developer).
+                    'errors' => $request->user('web')?->isDeveloper() ? ErrorGroup::query()->where('status', 'new')->count() : 0,
                 ]
+                : null,
+            // Komponen latar belakang yang mati > 15 menit (banner untuk developer).
+            'systemDown' => $area === 'app' && $request->user('web')?->isDeveloper()
+                ? fn () => array_values(ComponentWatch::current())
                 : null,
         ];
     }

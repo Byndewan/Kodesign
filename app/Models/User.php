@@ -10,7 +10,7 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /** Anggota tim internal (founder). Login ke /admin (CMS) dan /app (back-office). */
-#[Fillable(['name', 'email', 'password', 'role', 'phone', 'is_active'])]
+#[Fillable(['name', 'email', 'password', 'role', 'phone', 'is_active', 'is_developer'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,6 +30,15 @@ class User extends Authenticatable
         return $this->role === 'founder';
     }
 
+    /**
+     * Mode Developer (log error, monitoring). Diberikan per orang oleh founder;
+     * nantinya mengikuti jabatan Head Fullstack / Fullstack.
+     */
+    public function isDeveloper(): bool
+    {
+        return (bool) $this->is_developer && (bool) $this->is_active;
+    }
+
     /** Founder & admin: penawaran, invoice, pembayaran, pembukuan, pajak. */
     public function canManageFinance(): bool
     {
@@ -47,6 +56,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'is_developer' => 'boolean',
         ];
     }
 }

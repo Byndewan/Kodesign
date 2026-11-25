@@ -24,6 +24,7 @@ class TeamController extends Controller
                 'phone' => $u->phone,
                 'role' => $u->role,
                 'is_active' => $u->is_active,
+                'is_developer' => $u->is_developer,
                 'is_me' => $u->id === $request->user()->id,
             ])->all(),
             'roles' => collect(User::ROLES)->map(fn ($label, $value) => ['value' => $value, 'label' => $label])->values()->all(),
@@ -52,6 +53,8 @@ class TeamController extends Controller
             'phone' => ['nullable', 'string', 'max:30'],
             'role' => ['required', Rule::in(array_keys(User::ROLES))],
             'is_active' => ['boolean'],
+            // Mode Developer (log error & monitoring) — untuk penanggung jawab aplikasi.
+            'is_developer' => ['boolean'],
         ]);
 
         if ($user->id === $request->user('web')->id && ! ($data['is_active'] ?? true)) {

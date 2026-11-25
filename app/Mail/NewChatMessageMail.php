@@ -2,16 +2,28 @@
 
 namespace App\Mail;
 
+use App\Mail\Concerns\TracksDelivery;
 use App\Models\ChatConversation;
 use App\Models\ChatMessage;
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
+use Illuminate\Queue\SerializesModels;
 
-/** Ke admin: ada chat baru saat admin sedang offline. */
-class NewChatMessageMail extends Mailable
+/**
+ * Ke admin: ada chat baru saat admin sedang offline.
+ * Dikirim lewat antrean: email yang lambat/gagal tidak boleh membuat chat macet.
+ */
+class NewChatMessageMail extends Mailable implements ShouldQueue
 {
+    use Queueable, SerializesModels, TracksDelivery;
+
+    /** Percakapan/pesan sudah dihapus sebelum terkirim → job dibuang, bukan dicatat gagal. */
+    public bool $deleteWhenMissingModels = true;
+
     public function __construct(public ChatConversation $conversation, public ChatMessage $chatMessage) {}
 
     public function envelope(): Envelope

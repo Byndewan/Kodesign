@@ -4,7 +4,7 @@ import { Link, router, usePage } from '@inertiajs/vue3';
 import AppIcon from '../components/AppIcon.vue';
 import FlashToasts from '../components/FlashToasts.vue';
 import { connection, joinPresence, listen, ping, presence, reloadSoon } from '../lib/realtime';
-import { initials } from '../lib/format';
+import { dateTime, initials } from '../lib/format';
 
 const page = usePage();
 const sidebar = ref(false);
@@ -80,6 +80,13 @@ const allGroups = computed(() => [
             { label: 'Profil saya', icon: 'user', href: route('admin.profile.edit'), active: 'admin.profile.*' },
         ],
     },
+    {
+        heading: 'Developer',
+        show: can.value.developer,
+        items: [
+            { label: 'Mode Developer', icon: 'code', href: route('app.developer.index'), active: 'app.developer.*', badge: counts.value.errors },
+        ],
+    },
 ]);
 
 // Menu disaring sesuai peran (server tetap menolak akses lewat middleware "role").
@@ -109,7 +116,11 @@ onMounted(() => {
                 ping();
             }
         }),
-        listen('admin', '.admin.changed', () => reloadSoon(['counts'])),
+        listen('admin', '.admin.changed', (e) => {
+            reloadSoon(['counts']);
+            // Error baru dari pengguna: hanya developer yang diberi tahu.
+            if (e.source === 'errors' && e.message && can.value.developer) toast(e.message, 'error');
+        }),
         listen('admin', '.billing.changed', (e) => {
             reloadSoon(['counts']);
             if (e.by_client && e.admin_message) {
@@ -222,6 +233,17 @@ onBeforeUnmount(() => stops.forEach((stop) => stop()));
             </header>
 
             <main class="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+                <!-- Hanya untuk developer: komponen latar belakang mati > 15 menit -->
+                <div v-if="page.props.systemDown?.length" class="mb-6 rounded-xl border border-danger/40 bg-danger/5 p-4 text-sm" role="alert">
+                    <p class="flex items-center gap-2 font-semibold text-danger"><AppIcon name="alert" class="size-4" /> Ada komponen sistem yang mati</p>
+                    <ul class="mt-2 space-y-1.5">
+                        <li v-for="item in page.props.systemDown" :key="item.label">
+                            <strong>{{ item.label }}</strong> · sejak {{ dateTime(item.since) }}
+                            <span class="block text-xs text-fg-muted">{{ item.hint }}</span>
+                        </li>
+                    </ul>
+                    <Link :href="route('app.developer.index')" class="mt-2 inline-block text-xs font-medium text-accent hover:underline">Buka Mode Developer</Link>
+                </div>
                 <slot />
             </main>
         </div>

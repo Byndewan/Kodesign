@@ -82,4 +82,16 @@ return [
         'mimes' => ['jpg', 'jpeg', 'png', 'webp', 'gif'],
         'responsive_widths' => [640, 1280],
     ],
+
+    /*
+    | Error teknis: pengguna hanya melihat kode referensi (mis. ERR-2611-7KQ3P);
+    | detailnya ada di Mode Developer. Data error disimpan selama "retention_days".
+    | debug_page=true (hanya bila APP_DEBUG=true) menampilkan halaman debug Laravel untuk developer lokal.
+    */
+    'errors' => [
+        'retention_days' => (int) env('ERROR_RETENTION_DAYS', 90),
+        'debug_page' => (bool) env('ERROR_DEBUG_PAGE', false),
+        // Email + banner ke developer bila queue worker / cron / Reverb mati > 15 menit. Default: hanya di production.
+        'component_alerts' => env('COMPONENT_ALERTS') === null ? null : (bool) env('COMPONENT_ALERTS'),
+    ],
 ];

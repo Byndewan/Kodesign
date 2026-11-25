@@ -1,17 +1,23 @@
 <?php
 
+use App\Exceptions\ActionNotAllowed;
 use App\Http\Middleware\AdminLocale;
+use App\Http\Middleware\ApplyViewAsClient;
 use App\Http\Middleware\BroadcastAdminChanges;
 use App\Http\Middleware\EnsureSessionIsCurrent;
 use App\Http\Middleware\EnsureUserHasRole;
 use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\EnsureUserIsDeveloper;
 use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\PortalLocale;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
-use App\Services\Billing\BillingException;
+use App\Http\Middleware\WatchComponents;
+use App\Support\Errors\ErrorReporter;
+use App\Support\Errors\ErrorResponder;
 use App\Support\Locales;
 use App\Support\Localization;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -34,6 +40,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'portal.locale' => PortalLocale::class,
             'active' => EnsureUserIsActive::class,
             'role' => EnsureUserHasRole::class,
+            'developer' => EnsureUserIsDeveloper::class,
         ]);
 
         // Halaman login tujuan tergantung area (portal klien vs panel tim).
@@ -41,7 +48,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('portal.dashboard') : route('app.dashboard'));
 
         // Cookie bahasa dibaca juga oleh JS, tidak perlu dienkripsi.
-        $middleware->encryptCookies(except: ['locale']);
+        $middleware->encryptCookies(except: ['locale', 'dev_period']);
 
         // API chat pengunjung diautentikasi dengan token di header, bukan cookie sesi.
         $middleware->validateCsrfTokens(except: ['chat/*', 'realtime/auth']);
@@ -51,7 +58,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->trustHosts();
 
         // Header keamanan untuk semua halaman.
-        $middleware->web(append: [EnsureSessionIsCurrent::class, SecurityHeaders::class]);
+        $middleware->web(append: [EnsureSessionIsCurrent::class, ApplyViewAsClient::class, SecurityHeaders::class, WatchComponents::class]);
+        // Cek sesi & "Lihat sebagai klien" harus jalan SEBELUM auth:client (Laravel mengurutkan
+        // middleware auth lebih awal dari middleware grup biasa).
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: EnsureSessionIsCurrent::class);
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ApplyViewAsClient::class);
 
         // Di belakang reverse proxy / Cloudflare: isi TRUSTED_PROXIES (mis. "*" atau daftar IP)
         // agar HTTPS & IP pengunjung terbaca benar (signed URL, rate limit, link email).
@@ -60,8 +71,19 @@ return Application::configure(basePath: dirname(__DIR__))
         }
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // Aturan bisnis tagihan yang dilanggar → kembali dengan pesan (toast), bukan halaman error.
-        $exceptions->render(function (BillingException $e, Request $request) {
+        // Setiap error teknis dicatat untuk Mode Developer & diberi kode referensi (ERR-…).
+        // Callback tidak mengembalikan false → error tetap ditulis ke file log seperti biasa.
+        $exceptions->reportable(function (Throwable $e) {
+            app(ErrorReporter::class)->capture($e);
+        });
+        // Kode referensi ikut tercatat di file log (bisa dicari di menu Log).
+        $exceptions->context(fn (Throwable $e) => ($code = app(ErrorReporter::class)->codeFor($e)) ? ['error_code' => $code] : []);
+
+        // Aturan bisnis yang dilanggar (tagihan, tahapan, lead, …) bukan bug → tidak dicatat sebagai error.
+        $exceptions->dontReport(ActionNotAllowed::class);
+
+        // … dan ditampilkan sebagai notifikasi di halaman semula, bukan halaman error.
+        $exceptions->render(function (ActionNotAllowed $e, Request $request) {
             return $request->expectsJson()
                 ? response()->json(['message' => $e->getMessage()], 422)
                 : back()->with('error', $e->getMessage());
@@ -78,4 +100,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
             return null;
         });
+
+        // Portal & panel: error 4xx (link kedaluwarsa, tidak ditemukan, terlalu banyak request, file terlalu
+        // besar, …) tampil sebagai pesan yang jelas. Error teknis (5xx): pesan ramah + kode referensi.
+        $exceptions->render(fn (Throwable $e, Request $request) => app(ErrorResponder::class)->render($e, $request));
     })->create();

@@ -3,6 +3,7 @@
 return [
     'skip_to_content' => 'Langsung ke konten',
     'menu' => 'Menu',
+    'portal' => ['login' => 'Portal klien', 'mine' => 'Portal saya'],
     'close_menu' => 'Tutup menu',
     'toggle_theme' => 'Ganti mode terang/gelap',
     'language' => 'Bahasa',

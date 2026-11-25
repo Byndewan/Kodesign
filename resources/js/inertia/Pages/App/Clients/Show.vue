@@ -1,6 +1,6 @@
 <script setup>
 import { ref } from 'vue';
-import { Head, Link, router, useForm } from '@inertiajs/vue3';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/vue3';
 import AppIcon from '../../../components/AppIcon.vue';
 import FormField from '../../../components/FormField.vue';
 import StatusBadge from '../../../components/StatusBadge.vue';
@@ -19,6 +19,19 @@ const form = useForm({
     address: props.client.address ?? '',
     notes: props.client.notes ?? '',
 });
+// Developer: buka portal persis seperti yang dilihat klien (hanya-baca, tercatat di riwayat).
+const isDeveloper = usePage().props.can?.developer;
+const viewAsClient = async () => {
+    const ok = await confirmDialog({
+        title: `Lihat portal sebagai ${props.client.name}?`,
+        message: 'Hanya untuk troubleshooting. Anda melihat portal persis seperti klien, tanpa bisa mengubah apa pun.',
+        icon: 'eye',
+        notes: ['Semua aksi (upload, komentar, bayar, ubah profil) diblokir.', 'Pemakaian dicatat di riwayat klien beserta nama Anda.', `Berakhir otomatis setelah 30 menit, atau klik "Selesai" di banner.`],
+        acknowledge: 'Saya membuka portal klien ini sesuai SOP privasi.',
+        confirmText: 'Lihat sebagai klien',
+    });
+    if (ok) router.post(route('app.developer.view-as.start', props.client.id));
+};
 const save = () => form.put(route('app.clients.update', props.client.id), { preserveScroll: true, onSuccess: () => form.defaults() });
 
 const copied = ref(false);
@@ -51,7 +64,10 @@ const destroy = async () => {
             <h1 class="text-2xl font-semibold tracking-tight">{{ client.name }}</h1>
             <p class="mt-1 text-sm text-fg-muted">{{ [client.company, client.email].filter(Boolean).join(' · ') }}</p>
         </div>
-        <span v-if="client.activated" class="rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success">Portal aktif · login {{ client.last_login_at ? dateTime(client.last_login_at) : '—' }}</span>
+        <div class="flex flex-wrap items-center gap-2">
+            <span v-if="client.activated" class="rounded-full bg-success/12 px-2.5 py-1 text-xs font-semibold text-success">Portal aktif · login {{ client.last_login_at ? dateTime(client.last_login_at) : '—' }}</span>
+            <button v-if="isDeveloper" type="button" class="admin-btn admin-btn-secondary h-8 text-xs" @click="viewAsClient"><AppIcon name="eye" class="size-4" /> Lihat sebagai klien</button>
+        </div>
     </div>
 
     <!-- Akses portal -->

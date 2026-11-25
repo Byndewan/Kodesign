@@ -2,6 +2,10 @@
     $nav = $settings->resolved('navigation');
     $items = array_values(array_filter($nav['items'] ?? [], fn ($item) => filled($item['label']) && filled($item['url'])));
     $cta = $nav['cta'] ?? [];
+    // Pintu masuk portal: klien yang sedang login langsung ke dashboard, lainnya ke halaman masuk.
+    $clientIn = auth('client')->check();
+    $portalUrl = $clientIn ? route('portal.dashboard') : route('portal.login');
+    $portalLabel = $clientIn ? __('site.portal.mine') : __('site.portal.login');
 @endphp
 <header
     x-data="{ open: false, scrolled: false }"
@@ -30,6 +34,11 @@
         <div class="flex items-center gap-1.5 sm:gap-2">
             <x-lang-switch class="hidden sm:inline-flex" />
             <x-theme-toggle />
+
+            <a href="{{ $portalUrl }}" class="btn btn-secondary btn-sm hidden md:inline-flex">
+                <x-icon name="user" class="size-4" />
+                {{ $portalLabel }}
+            </a>
 
             @if (filled($cta['label'] ?? null) && filled($cta['url'] ?? null))
                 <a href="{{ nav_url($cta['url']) }}" class="btn btn-primary btn-sm hidden md:inline-flex">
@@ -65,6 +74,12 @@
                     <x-icon name="chevron-right" class="size-4 text-fg-subtle" />
                 </a>
             @endforeach
+
+            <a href="{{ $portalUrl }}" @click="open = false"
+               class="flex items-center justify-between rounded-xl px-3 py-3 text-base font-medium text-fg transition hover:bg-surface">
+                <span class="flex items-center gap-2"><x-icon name="user" class="size-4 text-fg-muted" /> {{ $portalLabel }}</span>
+                <x-icon name="chevron-right" class="size-4 text-fg-subtle" />
+            </a>
 
             <div class="mt-3 flex items-center justify-between gap-3 border-t border-border pt-4">
                 <x-lang-switch />

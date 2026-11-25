@@ -3,6 +3,7 @@
 return [
     'skip_to_content' => 'Skip to content',
     'menu' => 'Menu',
+    'portal' => ['login' => 'Client portal', 'mine' => 'My portal'],
     'close_menu' => 'Close menu',
     'toggle_theme' => 'Toggle light/dark mode',
     'language' => 'Language',

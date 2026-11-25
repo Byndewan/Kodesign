@@ -2,7 +2,7 @@
 
 namespace App\Services\Billing;
 
-use RuntimeException;
+use App\Exceptions\ActionNotAllowed;
 
 /** Aturan tagihan dilanggar (mis. membatalkan invoice yang sudah dibayar). Pesan ditampilkan ke pengguna. */
-class BillingException extends RuntimeException {}
+class BillingException extends ActionNotAllowed {}

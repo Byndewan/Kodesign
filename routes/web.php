@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin;
+use App\Http\Controllers\BrowserErrorController;
 use App\Http\Controllers\ChatController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\LocaleRedirectController;
@@ -110,6 +111,9 @@ Route::prefix('chat')->name('chat.')->group(function () {
     Route::post('{publicId}/read', [ChatController::class, 'read'])->middleware('throttle:chat-read')->name('read');
 });
 Route::post('realtime/auth', RealtimeAuthController::class)->middleware('throttle:realtime-auth')->name('realtime.auth');
+
+// Laporan error JavaScript dari browser (Mode Developer). Diam-diam, selalu 204.
+Route::post('__browser-error', BrowserErrorController::class)->middleware('throttle:browser-errors')->name('browser-error');
 
 Route::prefix('{locale}')->where(['locale' => Locales::pattern()])->middleware('locale')->group(function () {
     Route::get('/', [PageController::class, 'home'])->name('home');

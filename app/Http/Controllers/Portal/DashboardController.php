@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Portal;
 
+use App\Enums\ClientProjectStatus;
 use App\Enums\MilestoneStatus;
 use App\Enums\RequestStatus;
 use App\Http\Controllers\Controller;
@@ -50,7 +51,8 @@ class DashboardController extends Controller
             'updates' => $updates,
             'stats' => [
                 'active' => $projects->filter(fn ($p) => $p->status->isActive())->count(),
-                'done' => $projects->filter(fn ($p) => ! $p->status->isActive())->count(),
+                // Hanya yang benar-benar selesai (project dibatalkan tidak dihitung "Selesai").
+                'done' => $projects->filter(fn ($p) => $p->status === ClientProjectStatus::Done)->count(),
                 'open_requests' => (int) $projects->sum('open_requests_count'),
                 'awaiting' => count($awaiting),
             ],

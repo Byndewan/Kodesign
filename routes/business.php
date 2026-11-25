@@ -183,6 +183,23 @@ Route::prefix('app')->name('app.')->middleware(['admin.locale', 'auth:web', 'act
         Route::put('team/{user}', [Back\TeamController::class, 'update'])->name('team.update');
     });
 
+    // Mode Developer: hanya anggota dengan "Akses developer" (diatur founder di halaman Tim).
+    Route::prefix('developer')->name('developer.')->middleware('developer')->group(function () {
+        Route::get('/', [Back\DeveloperController::class, 'index'])->name('index');
+        Route::get('lookup', [Back\DeveloperController::class, 'lookup'])->name('lookup');
+        Route::get('errors', [Back\DeveloperController::class, 'errors'])->name('errors.index');
+        Route::get('errors/{group}', [Back\DeveloperController::class, 'showError'])->name('errors.show');
+        Route::put('errors/{group}', [Back\DeveloperController::class, 'updateError'])->name('errors.update');
+        Route::get('jobs', [Back\DeveloperController::class, 'jobs'])->name('jobs.index');
+        Route::post('jobs/retry-all', [Back\DeveloperController::class, 'retryAllJobs'])->name('jobs.retry-all');
+        Route::post('jobs/{uuid}/retry', [Back\DeveloperController::class, 'retryJob'])->name('jobs.retry');
+        Route::delete('jobs/{uuid}', [Back\DeveloperController::class, 'destroyJob'])->name('jobs.destroy');
+        Route::get('logs', [Back\DeveloperController::class, 'logs'])->name('logs');
+        Route::get('emails', [Back\DeveloperController::class, 'emails'])->name('emails.index');
+        Route::post('clients/{client}/view-as', [Back\ViewAsClientController::class, 'start'])->name('view-as.start');
+        Route::post('emails/{mail}/resend', [Back\DeveloperController::class, 'resendEmail'])->middleware('throttle:30,1')->name('emails.resend');
+    });
+
 });
 
 /*
@@ -201,6 +218,9 @@ Route::prefix('portal')->name('portal.')->middleware(['portal.locale', 'inertia'
         Route::get('activate/{client}', [Portal\PasswordController::class, 'activate'])->middleware('signed')->name('activate');
         Route::post('activate/{client}', [Portal\PasswordController::class, 'storeActivation'])->middleware('signed')->name('activate.store');
     });
+
+    // Akhiri "Lihat sebagai klien" (tidak butuh login klien; hanya membersihkan sesi developer).
+    Route::post('view-as/stop', [Back\ViewAsClientController::class, 'stop'])->middleware('auth:web')->name('view-as.stop');
 
     Route::middleware('auth:client')->group(function () {
         Route::post('logout', [Portal\AuthController::class, 'destroy'])->name('logout');

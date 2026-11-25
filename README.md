@@ -183,7 +183,26 @@ Izin yang diminta hanya `drive.file`, jadi aplikasi hanya bisa mengakses file ya
 php artisan test
 ```
 
-Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status dibaca, email offline + cooldown, otorisasi WebSocket), broadcast perubahan konten, render semua section × variant × latar × bahasa, filter project, form kontak (validasi, honeypot, rate limit), keamanan (XSS, URL berbahaya, path upload), CRUD admin, page builder (tambah/edit/duplikat/urutkan/preview), pengaturan, upload, dan pembersihan file. Sistem bisnis: lead otomatis, kanban, deal & undangan, aktivasi & login klien, reset password, isolasi antar klien, progress & persetujuan, permintaan, file privat, email dalam bahasa klien, publikasi ke portfolio, nonaktif tim, dan sinkron Google Sheets (OAuth terenkripsi, pembuatan ulang sheet, akses dicabut). Keamanan (`SecurityTest`): hak akses per peran, founder terakhir, kebocoran data internal ke portal, channel realtime untuk akun nonaktif, URL berbahaya, header keamanan, dan pembatasan login.
+Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status dibaca, email offline + cooldown, otorisasi WebSocket), broadcast perubahan konten, render semua section × variant × latar × bahasa, filter project, form kontak (validasi, honeypot, rate limit), keamanan (XSS, URL berbahaya, path upload), CRUD admin, page builder (tambah/edit/duplikat/urutkan/preview), pengaturan, upload, dan pembersihan file. Sistem bisnis: lead otomatis, kanban, deal & undangan, aktivasi & login klien, reset password, isolasi antar klien, progress & persetujuan, permintaan, file privat, email dalam bahasa klien, publikasi ke portfolio, nonaktif tim, dan sinkron Google Sheets (OAuth terenkripsi, pembuatan ulang sheet, akses dicabut). Keamanan (`SecurityTest`): hak akses per peran, founder terakhir, kebocoran data internal ke portal, channel realtime untuk akun nonaktif, URL berbahaya, header keamanan, dan pembatasan login. Error & Mode Developer (`ErrorReportingTest`, `PortalPolishTest`): kode referensi tanpa detail teknis, penyensoran data, pengelompokan error, cadangan saat database bermasalah, akses developer, link kedaluwarsa, pesan 404/429 di portal, dan terjemahan riwayat project.
+
+---
+
+## Error & Mode Developer
+
+- **Error teknis tidak pernah ditampilkan ke pengguna.** Klien/pengunjung hanya melihat pesan ramah + **kode referensi** (mis. `ERR-2611-7KQ3P`) dengan tombol *Salin kode* dan *Kirim ke WhatsApp tim* (nomor dari *Pengaturan situs → Kontak*; kosong = tombol disembunyikan). Kode tetap tercatat di file log walau database sedang bermasalah.
+- Error yang bisa dijelaskan (link kedaluwarsa, halaman tidak ditemukan, file terlalu besar, terlalu banyak request, aturan bisnis seperti "nominal melebihi tagihan") tampil sebagai pesan biasa tanpa kode dan **tidak** dicatat sebagai error.
+- **Mode Developer** (`/app/developer`) hanya untuk anggota yang diberi *Akses developer* oleh founder di halaman *Tim*:
+  - **Cari kode** dari pengguna → detail lengkap: pesan, lokasi kode, siapa (klien/tim), halaman, data yang dikirim (password & token disensor), dan stack trace. Status *Baru / Diselidiki / Selesai / Diabaikan* + catatan; error yang sudah *Selesai* lalu muncul lagi otomatis kembali *Baru*.
+  - **Kesehatan sistem**: database, queue worker, cron, Reverb, email, ruang disk, batas upload PHP, konfigurasi production, sinkron Google Sheets.
+  - **Job gagal** (email, Sheets) bisa dikirim ulang/dihapus, dan **log aplikasi** bisa difilter per level atau dicari per kode.
+  - **Riwayat email**: setiap email (antre / terkirim / gagal + pesan error) dengan tombol *Kirim ulang*. Email berisi link rahasia (reset password, aktivasi, lanjutkan chat) tidak disimpan untuk dikirim ulang.
+  - **Filter periode** global (Hari ini / Kemarin / 7 hari / 30 hari / Semua / pilih tanggal; default 7 hari, diingat browser) untuk Ringkasan (termasuk grafik error per hari), Error, Job gagal, Email, dan Log. *Cari kode*, kesehatan sistem, dan badge menu tidak terpengaruh periode; error terbuka di luar periode tetap diingatkan.
+  - **Error JavaScript di browser** (portal, panel, situs publik) ikut tercatat otomatis, ditandai "(browser)".
+  - **Lihat sebagai klien** (tombol di halaman klien): membuka portal persis seperti yang dilihat klien untuk troubleshooting. Hanya-baca (semua aksi diblokir), tanpa login sungguhan sebagai klien, berakhir otomatis 30 menit, dan setiap pemakaian tercatat di riwayat klien + log.
+- Setiap kejadian disimpan lengkap; hanya bila satu jenis error melebihi 1.000 kejadian per jam (loop/serangan) kejadian berikutnya cukup dihitung & ditulis ke file log. URL yang disimpan/dikirim lewat WhatsApp disensor (signature, token, link rahasia).
+- Developer mendapat notifikasi di panel untuk jenis error baru, plus email bila error itu dialami klien/pengunjung, termasuk jenis error lama yang baru pertama kali mengenai klien (maks. 1 email per jenis per hari, 10 per jam). Isi email hanya kode, area, jumlah kejadian, dan link — tanpa pesan error mentah.
+- **Komponen mati**: bila queue worker, cron, atau Reverb mati > 15 menit, developer dikirimi email (langsung, tidak lewat queue) + banner di panel, lalu kabar saat pulih. Aktif otomatis di production (`COMPONENT_ALERTS`).
+- Data error, job gagal, dan riwayat email disimpan **90 hari** (`ERROR_RETENTION_DAYS`). Di lokal, `ERROR_DEBUG_PAGE=true` (bersama `APP_DEBUG=true`) menampilkan halaman debug Laravel alih-alih halaman berkode.
 
 ---
 
@@ -201,7 +220,7 @@ Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status
   `VITE_REVERB_HOST=domain-kamu`, `VITE_REVERB_PORT=443`, `VITE_REVERB_SCHEME=https` (koneksi browser), serta
   `REVERB_ALLOWED_ORIGINS=domain-kamu`.
 - **Queue worker** harus berjalan terus (Supervisor): `php artisan queue:work --tries=3 --max-time=3600`. Tanpa worker, email dan sinkron Google Sheets tertahan di antrean. Setelah deploy, jalankan `php artisan queue:restart`.
-- Cron (wajib): membersihkan upload tak terpakai tiap minggu; setiap pagi menerbitkan invoice berulang, menandai penawaran kedaluwarsa, serta mengirim pengingat invoice & ulasan:
+- Cron (wajib): membersihkan upload tak terpakai tiap minggu; setiap pagi menerbitkan invoice berulang, menandai penawaran kedaluwarsa, serta mengirim pengingat invoice & ulasan; setiap malam membersihkan data error > 90 hari. Cron juga mengirim "tanda hidup" yang dipantau *Mode Developer* (cron & queue worker):
   `* * * * * cd /path/ke/app && php artisan schedule:run >> /dev/null 2>&1`
 - Email notifikasi form kontak: isi `MAIL_*` di `.env` dan email tujuan di *Admin → Pengaturan → Kontak*. Jika email gagal, pesan tetap tersimpan di *Pesan Masuk*.
 

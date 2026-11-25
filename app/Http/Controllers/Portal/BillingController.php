@@ -66,6 +66,7 @@ class BillingController extends Controller
             'accounts' => $invoice->status->isOutstanding()
                 ? PaymentAccount::query()->active()->get()->map(fn ($a) => PresentBilling::account($a, forClient: true))->all()
                 : [],
+            'proof' => ['extensions' => explode(',', BillingService::PROOF_MIMES), 'max_mb' => (int) (BillingService::PROOF_MAX_KB / 1024)],
             'methods' => array_map(fn (PaymentMethod $m) => ['value' => $m->value, 'label' => __('portal.method.'.$m->value)], PaymentMethod::cases()),
         ]);
     }

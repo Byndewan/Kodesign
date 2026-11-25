@@ -5,6 +5,7 @@
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { usePage } from '@inertiajs/vue3';
 import AppIcon from './AppIcon.vue';
+import ErrorReference from './ErrorReference.vue';
 import { t } from '../lib/i18n';
 
 const page = usePage();
@@ -25,13 +26,14 @@ const TONES = {
 };
 const tone = (type) => TONES[type] ?? TONES.info;
 
-function add(message, type = 'success') {
+/** reference = error teknis berkode: tetap tampil sampai ditutup agar kodenya sempat disalin. */
+function add(message, type = 'success', reference = null) {
     if (!message) return;
     // Pesan yang sama berturut-turut (mis. dari flash + realtime) cukup sekali.
-    if (items.value.some((item) => item.message === message && item.type === type)) return;
+    if (!reference && items.value.some((item) => item.message === message && item.type === type)) return;
 
-    const duration = type === 'error' ? 9000 : 6000;
-    const item = { id: ++seq, message, type, duration, remaining: duration, start: 0, timer: null, paused: false };
+    const duration = reference ? null : type === 'error' ? 9000 : 6000;
+    const item = { id: ++seq, message, type, reference, duration, remaining: duration, start: 0, timer: null, paused: false };
     items.value.push(item);
     while (items.value.length > MAX_VISIBLE) remove(items.value[0].id);
     resume(item);
@@ -52,6 +54,7 @@ function pause(item) {
 
 function resume(item) {
     item.paused = false;
+    if (item.duration === null) return; // notifikasi berkode tidak hilang sendiri
     item.start = Date.now();
     item.timer = setTimeout(() => remove(item.id), item.remaining);
 }
@@ -63,7 +66,7 @@ watch(
         if (!id || id === lastFlash) return;
         lastFlash = id;
         add(page.props.flash.success, 'success');
-        add(page.props.flash.error, 'error');
+        add(page.props.flash.error, 'error', page.props.flash.error_ref);
     },
     { immediate: true },
 );
@@ -76,7 +79,7 @@ watch(
     },
 );
 
-const onToast = (event) => add(event.detail?.message, event.detail?.type);
+const onToast = (event) => add(event.detail?.message, event.detail?.type, event.detail?.reference ?? null);
 onMounted(() => window.addEventListener('app-toast', onToast));
 onBeforeUnmount(() => {
     window.removeEventListener('app-toast', onToast);
@@ -111,6 +114,7 @@ onBeforeUnmount(() => {
                     <div class="min-w-0 flex-1 pt-0.5">
                         <p class="text-sm font-semibold text-fg">{{ tone(toast.type).title() }}</p>
                         <p class="mt-0.5 text-sm break-words text-fg-muted">{{ toast.message }}</p>
+                        <ErrorReference v-if="toast.reference" :reference="toast.reference" class="mt-3" />
                     </div>
                     <button type="button" class="admin-icon-btn -mt-1 -mr-1" :aria-label="label('close', 'Tutup')" @click="remove(toast.id)">
                         <AppIcon name="x" class="size-4" />
@@ -118,6 +122,7 @@ onBeforeUnmount(() => {
                 </div>
                 <!-- Sisa waktu tampil; berhenti saat disorot. -->
                 <span
+                    v-if="toast.duration"
                     :class="['toast-progress absolute bottom-0 left-0 h-1 w-full origin-left', tone(toast.type).bar]"
                     :style="{ animationDuration: `${toast.duration}ms`, animationPlayState: toast.paused ? 'paused' : 'running' }"
                 />

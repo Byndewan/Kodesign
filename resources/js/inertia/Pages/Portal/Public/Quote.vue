@@ -1,6 +1,6 @@
 <script setup>
 import { computed, ref } from 'vue';
-import { Head, useForm } from '@inertiajs/vue3';
+import { Head, Link, useForm, usePage } from '@inertiajs/vue3';
 import AppIcon from '../../../components/AppIcon.vue';
 import AppModal from '../../../components/AppModal.vue';
 import FormField from '../../../components/FormField.vue';
@@ -10,6 +10,8 @@ import { date, dateTime, money } from '../../../lib/format';
 import { t } from '../../../lib/i18n';
 
 const props = defineProps({ quote: Object, token: String, canRespond: Boolean });
+const page = usePage();
+const client = computed(() => page.props.auth?.client ?? null);
 
 const labels = computed(() => ({
     description: t('billing.items'), qty: t('billing.qty'), price: t('billing.price'), amount: t('billing.amount'),
@@ -32,6 +34,8 @@ const state = computed(() => props.quote.status.value);
 
 <template>
     <Head :title="`${t('quote.title')} ${quote.number}`" />
+
+    <Link v-if="client" :href="route('portal.billing')" class="mb-3 inline-flex items-center gap-1.5 text-sm text-fg-muted hover:text-fg"><AppIcon name="arrow-left" class="size-4" /> {{ t('billing.title') }}</Link>
 
     <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div class="min-w-0">

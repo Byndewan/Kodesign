@@ -1,6 +1,12 @@
 <?php
 
 return [
+    'files' => [
+        'too_large' => ':name terlalu besar (maks :max MB per file). Kecilkan atau kompres dulu filenya.',
+        'wrong_type' => 'Format :name tidak didukung. Format yang bisa diunggah: :types.',
+        'too_many' => 'Maksimal :max file sekali kirim.',
+        'hint' => 'Maks :max MB per file.',
+    ],
     'dialog' => [
         'cancel' => 'Batal',
         'confirm' => 'Ya, lanjutkan',
@@ -84,6 +90,8 @@ return [
         'approve_button' => 'Ya, setujui',
         'approve_note' => 'Persetujuan tidak bisa dibatalkan dari portal. Kalau masih ada yang perlu diperbaiki, kirim permintaan revisi dulu.',
         'approved' => 'Tahapan disetujui. Terima kasih!',
+        'cancelled_locked' => 'Project ini sudah dibatalkan, jadi tidak bisa menerima permintaan, komentar, atau file baru. Hubungi kami bila ada yang perlu dibahas.',
+        'not_awaiting' => 'Tahapan ini sudah tidak menunggu persetujuan (mungkin sudah disetujui atau diubah tim). Halaman dimuat ulang dengan data terbaru.',
         'tasks' => 'Pekerjaan',
         'no_milestones' => 'Tahapan pengerjaan akan muncul di sini.',
         'no_files' => 'Belum ada file.',

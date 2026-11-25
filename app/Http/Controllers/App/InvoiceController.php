@@ -211,9 +211,24 @@ class InvoiceController extends Controller
         return back()->with('status', $invoices->count().' invoice termin dibuat sebagai draf. Terbitkan satu per satu saat waktunya menagih.');
     }
 
-    /** Penawaran diterima → invoice draf. */
-    public function fromQuote(Quote $quote): RedirectResponse
+    /** Penawaran diterima → satu invoice draf penuh, atau beberapa invoice termin (DP + pelunasan, dst.). */
+    public function fromQuote(Request $request, Quote $quote): RedirectResponse
     {
+        if ($request->input('mode') === 'installments') {
+            $data = $request->validate([
+                'rows' => ['required', 'array', 'min:1', 'max:12'],
+                'rows.*.label' => ['required', 'string', 'max:100'],
+                'rows.*.percent' => ['required', 'numeric', 'min:0.01', 'max:100'],
+                'rows.*.due_date' => ['required', 'date'],
+            ], [], ['rows.*.label' => 'nama termin', 'rows.*.percent' => 'persentase', 'rows.*.due_date' => 'jatuh tempo']);
+
+            $invoices = $this->billing->installmentsFromQuote($quote, $data['rows']);
+            $project = $invoices->first()->project;
+
+            return redirect()->route('app.projects.show', ['project' => $project->code, 'tab' => 'finance'])
+                ->with('status', $invoices->count().' invoice termin dibuat sebagai draf dari penawaran. Terbitkan satu per satu saat waktunya menagih.');
+        }
+
         $invoice = $this->billing->invoiceFromQuote($quote);
 
         return redirect()->route('app.invoices.edit', $invoice)->with('status', 'Invoice draf dibuat dari penawaran. Periksa lalu terbitkan.');
@@ -234,6 +249,8 @@ class InvoiceController extends Controller
             'projects' => ClientProject::query()->latest('id')->get(['id', 'code', 'title', 'client_id', 'contract_value'])->toArray(),
             'ppnEnabled' => $this->settings->ppnEnabled(),
             'ppnRate' => $this->settings->ppnRate(),
+            // Syarat default per bahasa: ikut berganti saat klien (dengan bahasa lain) dipilih.
+            'termsByLocale' => ['id' => $this->settings->terms('id'), 'en' => $this->settings->terms('en')],
         ];
     }
 }
