@@ -11,11 +11,16 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /** Project milik klien (internal + portal). Berbeda dari Project portfolio publik. */
 class ClientProject extends Model
 {
+    use Concerns\Audited;
+    use SoftDeletes;
+
     protected $fillable = [
         'code', 'client_id', 'title', 'description', 'service', 'status', 'progress', 'progress_mode',
         'start_date', 'due_date', 'finished_at', 'contract_value', 'trello_url',
@@ -102,11 +107,26 @@ class ClientProject extends Model
 
     // ---------------------------------------------------------------- logika
 
+    /**
+     * Dihapus = masuk tempat sampah (bisa dipulihkan 30 hari). Baru saat dihapus PERMANEN:
+     * invoice draf ikut dihapus, lead dilepas, dan folder file project dibersihkan.
+     */
+    protected static function booted(): void
+    {
+        static::forceDeleting(function (self $project) {
+            Invoice::query()->where('client_project_id', $project->id)->where('status', 'draft')->delete();
+            Lead::withTrashed()->where('client_project_id', $project->id)->update(['client_project_id' => null]);
+        });
+        static::forceDeleted(function (self $project) {
+            Storage::disk(ProjectFile::DISK)->deleteDirectory('projects/'.$project->code);
+        });
+    }
+
     /** Kode unik berurutan per bulan: CDV-2611-001. */
     public static function nextCode(): string
     {
         $prefix = 'CDV-'.now()->format('ym').'-';
-        $last = static::query()->where('code', 'like', $prefix.'%')->orderByDesc('code')->value('code');
+        $last = static::withTrashed()->where('code', 'like', $prefix.'%')->orderByDesc('code')->value('code');
         $number = $last ? ((int) substr($last, strlen($prefix))) + 1 : 1;
 
         return $prefix.str_pad((string) $number, 3, '0', STR_PAD_LEFT);

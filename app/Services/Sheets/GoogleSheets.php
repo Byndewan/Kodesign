@@ -115,6 +115,25 @@ class GoogleSheets
 
     public function handleCallback(string $code): void
     {
+        $tokens = $this->exchangeCode($code);
+
+        Cache::put('google.access_token', $tokens['access_token'], now()->addSeconds($tokens['ttl']));
+
+        $this->store([
+            'refresh_token' => $tokens['refresh_token'],
+            'email' => $tokens['email'],
+            'connected_at' => now()->toIso8601String(),
+        ] + $this->config());
+    }
+
+    /**
+     * Tukar kode OAuth dengan token (dipakai juga oleh akun Google khusus backup, yang memakai
+     * Client ID/Secret yang sama tapi akun Google berbeda).
+     *
+     * @return array{refresh_token: string, access_token: string, ttl: int, email: ?string}
+     */
+    public function exchangeCode(string $code): array
+    {
         $config = $this->config();
 
         $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
@@ -129,16 +148,42 @@ class GoogleSheets
             throw new RuntimeException('Google menolak koneksi: '.($response->json('error_description') ?? $response->json('error') ?? 'refresh token tidak diberikan'));
         }
 
-        Cache::put('google.access_token', $response->json('access_token'), now()->addSeconds(max(60, (int) $response->json('expires_in', 3600) - 120)));
-
         $email = Http::withToken($response->json('access_token'))->timeout(15)
             ->get('https://openidconnect.googleapis.com/v1/userinfo')->json('email');
 
-        $this->store([
+        return [
             'refresh_token' => $response->json('refresh_token'),
+            'access_token' => $response->json('access_token'),
+            'ttl' => max(60, (int) $response->json('expires_in', 3600) - 120),
             'email' => $email,
-            'connected_at' => now()->toIso8601String(),
-        ] + $config);
+        ];
+    }
+
+    /**
+     * Access token baru dari refresh token.
+     *
+     * @return array{access_token: string, ttl: int}
+     *
+     * @throws GoogleAccessRevoked bila akses sudah dicabut dari akun Google
+     */
+    public function refreshAccessToken(string $refreshToken): array
+    {
+        $config = $this->config();
+
+        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
+            'client_id' => $config['client_id'],
+            'client_secret' => $config['client_secret'],
+            'refresh_token' => $refreshToken,
+            'grant_type' => 'refresh_token',
+        ]);
+
+        if ($response->failed()) {
+            $message = 'Gagal memperbarui token Google: '.($response->json('error_description') ?? $response->status());
+
+            throw $response->json('error') === 'invalid_grant' ? new GoogleAccessRevoked($message) : new RuntimeException($message);
+        }
+
+        return ['access_token' => $response->json('access_token'), 'ttl' => max(60, (int) $response->json('expires_in', 3600) - 120)];
     }
 
     public function accessToken(): string
@@ -147,28 +192,18 @@ class GoogleSheets
             return $token;
         }
 
-        $config = $this->config();
+        try {
+            $tokens = $this->refreshAccessToken((string) $this->config()['refresh_token']);
+        } catch (GoogleAccessRevoked $e) {
+            // Akses dicabut dari akun Google → minta hubungkan ulang.
+            $this->disconnect();
 
-        $response = Http::asForm()->timeout(20)->post('https://oauth2.googleapis.com/token', [
-            'client_id' => $config['client_id'],
-            'client_secret' => $config['client_secret'],
-            'refresh_token' => $config['refresh_token'],
-            'grant_type' => 'refresh_token',
-        ]);
-
-        if ($response->failed()) {
-            if ($response->json('error') === 'invalid_grant') {
-                // Akses dicabut dari akun Google → minta hubungkan ulang.
-                $this->disconnect();
-            }
-
-            throw new RuntimeException('Gagal memperbarui token Google: '.($response->json('error_description') ?? $response->status()));
+            throw $e;
         }
 
-        $token = $response->json('access_token');
-        Cache::put('google.access_token', $token, now()->addSeconds(max(60, (int) $response->json('expires_in', 3600) - 120)));
+        Cache::put('google.access_token', $tokens['access_token'], now()->addSeconds($tokens['ttl']));
 
-        return $token;
+        return $tokens['access_token'];
     }
 
     protected function api(): PendingRequest

@@ -10,6 +10,8 @@ use Illuminate\Support\Carbon;
 /** Template invoice berulang (mis. maintenance website bulanan). */
 class RecurringInvoice extends Model
 {
+    use Concerns\Audited;
+
     public const INTERVALS = [1 => 'Bulanan', 3 => 'Per 3 bulan', 6 => 'Per 6 bulan', 12 => 'Tahunan'];
 
     protected $fillable = [

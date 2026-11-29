@@ -73,7 +73,7 @@ class BookkeepingController extends Controller
             'amount' => ['required', 'integer', 'min:1', 'max:100000000000'],
             'vendor' => ['nullable', 'string', 'max:150'],
             'description' => ['required', 'string', 'max:255'],
-            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')],
+            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
             'attachment' => ['nullable', 'file', 'mimes:'.ExpenseService::ATTACHMENT_MIMES, 'max:10240'],
         ], [], ['account_id' => 'kategori', 'paid_from_account_id' => 'dibayar dari', 'amount' => 'jumlah', 'description' => 'keterangan', 'attachment' => 'nota']);
 
@@ -141,7 +141,7 @@ class BookkeepingController extends Controller
             'lines.*.debit' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
             'lines.*.credit' => ['nullable', 'integer', 'min:0', 'max:100000000000'],
             'lines.*.memo' => ['nullable', 'string', 'max:255'],
-            'lines.*.project_id' => ['nullable', Rule::exists('client_projects', 'id')],
+            'lines.*.project_id' => ['nullable', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
         ], [], ['description' => 'keterangan', 'lines' => 'baris jurnal']);
 
         $entry = $this->ledger->post($data['date'], $data['description'], array_map(fn ($l) => [

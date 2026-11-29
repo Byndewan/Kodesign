@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Notifications\ClientResetPassword;
 use App\Support\Locales;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\URL;
@@ -12,7 +13,9 @@ use Illuminate\Support\Facades\URL;
 /** Klien: login ke portal untuk melihat project miliknya. */
 class Client extends Authenticatable
 {
+    use Concerns\Audited;
     use Notifiable;
+    use SoftDeletes;
 
     protected $fillable = [
         'name', 'company', 'email', 'phone', 'locale', 'address', 'notes',

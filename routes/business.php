@@ -181,6 +181,22 @@ Route::prefix('app')->name('app.')->middleware(['admin.locale', 'auth:web', 'act
         Route::get('team', [Back\TeamController::class, 'index'])->name('team.index');
         Route::post('team', [Back\TeamController::class, 'store'])->name('team.store');
         Route::put('team/{user}', [Back\TeamController::class, 'update'])->name('team.update');
+
+        // Audit log keamanan (hanya baca).
+        Route::get('audit', [Back\AuditLogController::class, 'index'])->name('audit.index');
+        Route::post('audit/verify', [Back\AuditLogController::class, 'verify'])->middleware('throttle:6,1')->name('audit.verify');
+
+        // Tempat sampah: klien, project, lead yang dihapus (pulihkan / hapus permanen).
+        Route::get('settings/trash', [Back\TrashController::class, 'index'])->name('trash.index');
+        Route::post('settings/trash/{type}/{id}/restore', [Back\TrashController::class, 'restore'])->whereIn('type', ['client', 'project', 'lead'])->whereNumber('id')->name('trash.restore');
+        Route::delete('settings/trash/{type}/{id}', [Back\TrashController::class, 'destroy'])->whereIn('type', ['client', 'project', 'lead'])->whereNumber('id')->name('trash.destroy');
+
+        // Backup ke Google Drive (akun khusus backup).
+        Route::get('settings/backup', [Back\BackupController::class, 'index'])->name('backups.index');
+        Route::get('settings/backup/connect', [Back\BackupController::class, 'connect'])->name('backups.connect');
+        Route::delete('settings/backup/connect', [Back\BackupController::class, 'disconnect'])->name('backups.disconnect');
+        Route::post('settings/backup/run', [Back\BackupController::class, 'run'])->middleware('throttle:6,1')->name('backups.run');
+        Route::post('settings/backup/verify', [Back\BackupController::class, 'verify'])->middleware('throttle:6,1')->name('backups.verify');
     });
 
     // Mode Developer: hanya anggota dengan "Akses developer" (diatur founder di halaman Tim).

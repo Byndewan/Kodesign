@@ -270,7 +270,8 @@ class BillingTest extends TestCase
         $invoice = Invoice::query()->firstOrFail();
         $this->assertNull($invoice->number);
         $this->actingAs($client, 'client')->get(route('portal.invoices.show', $invoice))->assertNotFound();
-        Mail::assertNothingQueued();
+        // Draf: belum ada email ke klien (email ke founder soal rekening baru memang dikirim).
+        Mail::assertNotQueued(ClientNotification::class);
 
         // Terbitkan → nomor, email ber-PDF, event pembukuan.
         $this->actingAs($this->founder, 'web')->post(route('app.invoices.issue', $invoice))->assertSessionHas('status');

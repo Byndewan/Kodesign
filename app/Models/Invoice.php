@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 
 class Invoice extends Model
 {
+    use Concerns\Audited;
     use HasLineItems;
 
     protected $fillable = [

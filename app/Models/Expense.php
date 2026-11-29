@@ -9,6 +9,8 @@ use Illuminate\Support\Facades\URL;
 /** Pengeluaran (beban) — otomatis dijurnal: Dr Beban / Cr Kas-Bank. */
 class Expense extends Model
 {
+    use Concerns\Audited;
+
     public const DISK = 'local';
 
     protected $fillable = [

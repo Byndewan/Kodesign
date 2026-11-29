@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\URL;
 /** File project — disimpan privat, diunduh lewat signed URL. */
 class ProjectFile extends Model
 {
+    use Concerns\Audited;
+
     public const DISK = 'local';
 
     protected $fillable = [

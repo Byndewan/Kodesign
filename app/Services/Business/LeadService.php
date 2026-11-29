@@ -141,6 +141,9 @@ class LeadService
 
             $email = Str::lower(trim($clientData['email']));
             $client = Client::query()->where('email', $email)->first();
+            if (! $client && Client::onlyTrashed()->where('email', $email)->exists()) {
+                throw new ActionNotAllowed("Klien dengan email {$email} ada di Tempat sampah. Minta founder memulihkannya (Pengaturan → Tempat sampah), lalu klik Deal lagi.");
+            }
             $isNewClient = ! $client;
 
             if (! $client) {

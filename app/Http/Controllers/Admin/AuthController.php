@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -40,6 +41,7 @@ class AuthController extends Controller
 
         foreach ($limits as $key => [$max]) {
             if (RateLimiter::tooManyAttempts($key, $max)) {
+                event(new Lockout($request)); // tercatat di audit log
                 throw ValidationException::withMessages([
                     'email' => __('auth.throttle', ['seconds' => RateLimiter::availableIn($key)]),
                 ]);

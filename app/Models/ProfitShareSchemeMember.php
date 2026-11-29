@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ProfitShareSchemeMember extends Model
 {
+    use Concerns\Audited;
+
     public $timestamps = false;
 
     protected $fillable = ['profit_share_scheme_id', 'user_id', 'label', 'percent', 'sort_order'];

@@ -2,13 +2,17 @@
 
 namespace App\Support\Errors;
 
+use App\Models\Backup;
 use App\Models\ClientProject;
 use App\Models\ErrorGroup;
 use App\Models\ErrorReport;
 use App\Realtime\Realtime;
+use App\Services\Backup\BackupService;
+use App\Support\Audit\AuditIntegrity;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -38,6 +42,8 @@ final class SystemHealth
             fn () => $this->environment(),
             fn () => $this->sheets(),
             fn () => $this->errors(),
+            fn () => $this->backup(),
+            fn () => $this->audit(),
         ]);
     }
 
@@ -208,6 +214,42 @@ final class SystemHealth
         } catch (Throwable $e) {
             return $this->result('failed', 'Pemeriksaan gagal', 'error', class_basename($e), $e->getMessage());
         }
+    }
+
+    private function audit(): array
+    {
+        $state = AuditIntegrity::last();
+
+        return match (true) {
+            $state === null => $this->result('audit', 'Audit log', 'ok', 'belum dicek (otomatis tiap hari 05.00)'),
+            ! $state['ok'] => $this->result('audit', 'Audit log', 'error', "rantai PUTUS di catatan #{$state['broken_at']}",
+                'Ada catatan audit yang diubah/dihapus langsung di database. Periksa akses server & database.'),
+            default => $this->result('audit', 'Audit log', 'ok', "rantai utuh · {$state['checked']} catatan · dicek ".Carbon::parse($state['at'])->diffForHumans()),
+        };
+    }
+
+    private function backup(): array
+    {
+        $problems = app(BackupService::class)->problems();
+        $lastSuccess = Backup::query()->where('status', 'success')->latest('finished_at')->first();
+        $lastAttempt = Backup::query()->whereIn('status', ['success', 'failed'])->latest('id')->first();
+        $lastVerify = Backup::query()->whereNotNull('verified_at')->latest('verified_at')->first();
+        $staleHours = (int) config('codevas.backup.stale_hours', 26);
+
+        $value = $lastSuccess
+            ? 'terakhir '.$lastSuccess->finished_at->diffForHumans().' · '.number_format(((int) $lastSuccess->size) / 1048576, 1).' MB'
+            : 'belum pernah berhasil';
+
+        [$status, $hint] = match (true) {
+            $problems && ! $lastSuccess => [app()->isProduction() ? 'error' : 'warning', 'Belum diatur: '.implode(' ', $problems).' Buka Pengaturan → Backup.'],
+            $lastAttempt?->status === 'failed' => ['error', 'Backup terakhir GAGAL: '.Str::limit((string) $lastAttempt->error, 200)],
+            ! $lastSuccess || $lastSuccess->finished_at->lt(now()->subHours($staleHours)) => ['error', "Tidak ada backup berhasil dalam {$staleHours} jam terakhir. Cek cron & Pengaturan → Backup."],
+            $lastVerify?->verify_status === 'failed' => ['error', 'Pengecekan isi backup terakhir GAGAL: '.Str::limit((string) $lastVerify->verify_error, 200)],
+            $problems !== [] => ['warning', implode(' ', $problems)],
+            default => ['ok', null],
+        };
+
+        return $this->result('backup', 'Backup (Google Drive)', $status, $value, $hint);
     }
 
     private function result(string $key, string $label, string $status, string $value, ?string $hint = null): array

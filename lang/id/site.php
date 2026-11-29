@@ -87,6 +87,8 @@ return [
         'navigation' => 'Navigasi',
         'contact' => 'Kontak',
         'social' => 'Sosial',
+        'privacy' => 'Kebijakan Privasi',
+        'terms' => 'Syarat Layanan',
     ],
 
     'empty_site' => [

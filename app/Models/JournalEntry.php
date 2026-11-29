@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
 /** Jurnal (header). Jurnal tidak pernah diubah/dihapus — koreksi selalu lewat jurnal pembalik. */
 class JournalEntry extends Model
 {
+    use Concerns\Audited;
+
     protected $fillable = ['number', 'date', 'description', 'source_type', 'source_id', 'source_key', 'reverses_id', 'reversed_by_id', 'created_by'];
 
     protected function casts(): array

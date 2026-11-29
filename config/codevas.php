@@ -94,4 +94,22 @@ return [
         // Email + banner ke developer bila queue worker / cron / Reverb mati > 15 menit. Default: hanya di production.
         'component_alerts' => env('COMPONENT_ALERTS') === null ? null : (bool) env('COMPONENT_ALERTS'),
     ],
+
+    /*
+    | Backup harian (database + file upload) ke Google Drive akun khusus backup.
+    | File ZIP dienkripsi AES-256 dengan BACKUP_PASSWORD. Simpan password ini DAN APP_KEY di tempat
+    | aman (password manager): tanpa keduanya backup tidak bisa dipulihkan.
+    */
+    'backup' => [
+        'password' => env('BACKUP_PASSWORD'),
+        'time' => env('BACKUP_TIME', '02:00'),
+        'folder' => env('BACKUP_DRIVE_FOLDER', 'codevas-backup'),
+        // Simpanan: backup terbaru tiap hari (7), tiap minggu (4), dan tiap bulan (6).
+        'keep' => ['daily' => 7, 'weekly' => 4, 'monthly' => 6],
+        // Lokasi program mysqldump/mysql (kosong = cari di PATH; tidak ada → dump memakai PHP).
+        'mysqldump' => env('BACKUP_MYSQLDUMP_PATH', 'mysqldump'),
+        'mysql' => env('BACKUP_MYSQL_PATH', 'mysql'),
+        // Backup dianggap terlambat bila backup berhasil terakhir lebih lama dari ini.
+        'stale_hours' => 26,
+    ],
 ];

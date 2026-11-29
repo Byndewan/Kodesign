@@ -5,6 +5,7 @@ namespace App\Http\Controllers\App;
 use App\Http\Controllers\Controller;
 use App\Jobs\SyncProjectSheet;
 use App\Models\ClientProject;
+use App\Services\Backup\BackupDrive;
 use App\Services\Sheets\GoogleSheets;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -64,13 +65,30 @@ class IntegrationController extends Controller
     public function callback(Request $request): RedirectResponse
     {
         $expected = $request->session()->pull('google_oauth_state');
+        // Callback yang sama dipakai untuk akun Google backup (Pengaturan → Backup, khusus founder).
+        $backup = $request->session()->pull('google_oauth_target') === 'backup';
+        $back = $backup ? 'app.backups.index' : 'app.integrations.edit';
 
         if (! $expected || ! hash_equals($expected, (string) $request->query('state'))) {
-            return redirect()->route('app.integrations.edit')->with('error', 'Sesi koneksi Google tidak valid. Coba lagi.');
+            return redirect()->route($back)->with('error', 'Sesi koneksi Google tidak valid. Coba lagi.');
         }
 
         if ($request->filled('error') || ! $request->filled('code')) {
-            return redirect()->route('app.integrations.edit')->with('error', 'Koneksi Google dibatalkan.');
+            return redirect()->route($back)->with('error', 'Koneksi Google dibatalkan.');
+        }
+
+        if ($backup) {
+            abort_unless($request->user('web')?->isFounder(), 403);
+
+            try {
+                $email = app(BackupDrive::class)->handleCallback((string) $request->query('code'));
+            } catch (Throwable $e) {
+                return redirect()->route($back)->with('error', $e->getMessage());
+            }
+
+            $sheets = $this->google->config()['email'];
+
+            return redirect()->route($back)->with('status', "Akun Google backup terhubung: {$email}.".($sheets && $sheets === $email ? ' Catatan: ini akun yang sama dengan Google Sheets — disarankan akun khusus backup.' : ''));
         }
 
         try {

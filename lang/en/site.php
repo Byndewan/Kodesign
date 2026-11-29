@@ -87,6 +87,8 @@ return [
         'navigation' => 'Navigation',
         'contact' => 'Contact',
         'social' => 'Social',
+        'privacy' => 'Privacy Policy',
+        'terms' => 'Terms of Service',
     ],
 
     'empty_site' => [

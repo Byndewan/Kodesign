@@ -206,6 +206,46 @@ Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status
 
 ---
 
+## Backup, Audit log & Tempat sampah
+
+- **Backup harian ke Google Drive** (*Pengaturan → Backup*, khusus founder):
+  - Isi: database + file privat (bukti transfer, lampiran, file project) + file publik (gambar CMS).
+  - Jadwal: setiap hari pukul 02.00 WIB, dikemas jadi 1 ZIP **terenkripsi AES-256** (`BACKUP_PASSWORD`).
+  - Tujuan: folder `codevas-backup` di **akun Google khusus backup**, terpisah dari akun Google Sheets. Client ID/Secret-nya sama dengan yang ada di *Integrasi*.
+  - Simpanan: 7 harian, 4 mingguan, 6 bulanan. Backup yang lebih lama dihapus otomatis dari Drive.
+  - Setiap Minggu backup terbaru diunduh dan dicek utuh (checksum, dump database lengkap, jumlah file).
+  - Tombol *Backup sekarang* / *Cek backup terbaru* dijalankan cron dalam ±1 menit.
+  - Kalau backup atau pengecekan gagal, developer dapat email dan status Backup di *Kesehatan sistem* jadi merah.
+  - Pemulihan **hanya lewat server**: `php artisan codevas:backup-restore latest`. Bisa juga dengan path file `.zip` atau ID backup, ditambah `--only=database|files`. Perintah ini minta konfirmasi ketik `PULIHKAN`, menyalin database saat ini ke `storage/app/backup-safety/` dulu, dan menjalankan mode maintenance selama proses.
+  - Di server: pasang `mysql-client` (untuk `mysqldump`). Tanpa itu, dump dibuat lewat PHP dan tetap bisa dipulihkan.
+  - Simpan `BACKUP_PASSWORD` dan `APP_KEY` di password manager.
+- **Audit log** (*Pengaturan → Audit log*, khusus founder): siapa mengubah apa (nilai sebelum → sesudah), dari IP mana, kapan.
+  - Yang dicatat:
+    - rekening bank/QRIS dan pengaturan tagihan
+    - invoice, penawaran, dan pembayaran
+    - pengeluaran, jurnal manual, bagan akun, dan pajak
+    - bagi hasil
+    - tim, peran, dan akses developer
+    - login tim (berhasil, gagal, diblokir)
+    - "Lihat sebagai klien"
+    - hapus/pulihkan data
+    - backup
+  - Perubahan **rekening pembayaran** langsung dikirim lewat email ke semua founder.
+  - Password dan token tidak pernah dicatat.
+  - Catatan tidak bisa diubah atau dihapus dari aplikasi. Setiap catatan terkunci **rantai hash** (HMAC dengan `APP_KEY`), dicek otomatis tiap hari pukul 05.00. Kalau ada yang mengubah langsung di database, founder & developer diberi tahu.
+- **Tempat sampah** (*Pengaturan → Tempat sampah*, khusus founder):
+  - Klien, project, dan lead yang dihapus bisa dipulihkan selama **30 hari**, lalu dihapus permanen otomatis (`codevas:empty-trash`).
+  - File project dan invoice draf baru ikut terhapus saat dihapus permanen.
+  - Aturan lama tetap berlaku: klien atau project yang punya invoice terbit tidak bisa dihapus.
+- Log aplikasi dipecah **per hari** dan disimpan **30 hari** (`LOG_STACK=daily`, `LOG_DAILY_DAYS=30`).
+- **Halaman legal**: `/{id|en}/privacy-policy` (Kebijakan Privasi) dan `/{id|en}/terms-of-service` (Syarat Layanan).
+  - Dibuat otomatis saat `migrate` sebagai halaman CMS biasa (section *Teks bebas*, dua bahasa), jadi isinya bisa diedit di *Halaman & section*.
+  - Tautannya ada di footer.
+  - Kebijakan Privasi sudah memuat pernyataan *Google API Services User Data Policy / Limited Use* yang dibutuhkan layar izin Google OAuth.
+  - Isinya template umum, jadi tinjau bersama tim (dan konsultan hukum bila perlu) sebelum dipakai resmi.
+
+---
+
 ## Catatan untuk server (VPS)
 
 - PHP **8.4.1+** (8.4.0 diblok oleh patch keamanan beberapa dependensi) dengan ekstensi: `pdo_mysql`, `mbstring`, `openssl`, `fileinfo`, `gd` (dengan dukungan **JPEG & WebP** agar versi gambar responsif dibuat otomatis), `zip`, `curl`.
@@ -213,7 +253,7 @@ Test mencakup live chat (alur pengunjung & admin, token, lampiran privat, status
 - Web root diarahkan ke folder `public/`.
 - Folder `storage/`, `bootstrap/cache/`, dan **`public/uploads/`** harus bisa ditulis oleh web server.
 - Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_URL=https://domain-kamu`, dan `ADMIN_PASSWORD` yang kuat **sebelum** seeding.
-- Deploy: `composer install --no-dev -o`, `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize`.
+- Deploy: `composer install --no-dev -o`, `npm ci && npm run build`, `php artisan migrate --force`, `php artisan optimize`. Perintah `optimize` juga menyegarkan cache HTML situs (`codevas:refresh-content`), jadi perubahan template header/footer langsung tampil.
 - **Reverb** harus berjalan terus (mis. lewat Supervisor): `php artisan reverb:start --host=127.0.0.1 --port=8080`.
   Nginx perlu mem-proxy WebSocket ke port tersebut (header `Upgrade`/`Connection`). Di `.env` production:
   `REVERB_HOST=127.0.0.1`, `REVERB_PORT=8080`, `REVERB_SCHEME=http` (koneksi server → Reverb), dan

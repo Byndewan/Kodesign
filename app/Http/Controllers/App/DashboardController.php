@@ -34,7 +34,7 @@ class DashboardController extends Controller
                 'done_this_month' => ClientProject::query()->where('status', ClientProjectStatus::Done->value)->where('finished_at', '>=', now()->startOfMonth())->count(),
                 'open_leads' => (clone $openLeads)->count(),
                 'pipeline_value' => (int) (clone $openLeads)->sum('estimated_value'),
-                'open_requests' => ProjectRequest::query()->whereIn('status', [RequestStatus::Open->value, RequestStatus::Reviewing->value, RequestStatus::InProgress->value])->count(),
+                'open_requests' => ProjectRequest::query()->whereHas('project')->whereIn('status', [RequestStatus::Open->value, RequestStatus::Reviewing->value, RequestStatus::InProgress->value])->count(),
                 'won_this_month' => Lead::query()->where('stage', LeadStage::Won->value)->where('won_at', '>=', now()->startOfMonth())->count(),
             ],
             'pipeline' => array_values($pipeline),

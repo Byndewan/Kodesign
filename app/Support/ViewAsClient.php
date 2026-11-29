@@ -5,6 +5,7 @@ namespace App\Support;
 use App\Models\Activity;
 use App\Models\Client;
 use App\Models\User;
+use App\Support\Audit\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -83,6 +84,8 @@ final class ViewAsClient
             'description' => $description,
             'visible_to_client' => false,
         ]);
+
+        Audit::record($event, 'security', $client, $client->name.' <'.$client->email.'>', null, ['developer' => $developer->name]);
 
         Log::info("[Lihat sebagai klien] {$description}", ['client_id' => $client->id, 'developer_id' => $developer->id, 'ip' => request()->ip()]);
     }

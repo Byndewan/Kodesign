@@ -131,7 +131,7 @@ class ReviewService
     public function sendReminders(): int
     {
         $count = 0;
-        Review::query()->with(['client', 'project'])->where('status', 'requested')->whereNull('reminded_at')
+        Review::query()->whereHas('project')->with(['client', 'project'])->where('status', 'requested')->whereNull('reminded_at')
             ->where('requested_at', '<=', now()->subDays(7))
             ->each(function (Review $review) use (&$count) {
                 $this->notifier->client($review->client, 'review_reminder', ['project' => $review->project->title],

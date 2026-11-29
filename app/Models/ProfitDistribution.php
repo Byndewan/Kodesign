@@ -11,6 +11,8 @@ use Illuminate\Support\Carbon;
 /** Satu kali pembagian (per project atau per bulan) beserta porsi tiap founder. */
 class ProfitDistribution extends Model
 {
+    use Concerns\Audited;
+
     protected $fillable = [
         'number', 'profit_share_scheme_id', 'scheme_name', 'basis', 'client_project_id', 'year', 'month',
         'calculation', 'suggested_amount', 'amount', 'notes', 'status', 'approved_at', 'approved_by', 'cancelled_at', 'created_by',

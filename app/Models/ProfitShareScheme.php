@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Skema bagi hasil: siapa mendapat berapa persen (total 100%). */
 class ProfitShareScheme extends Model
 {
+    use Concerns\Audited;
+
     protected $fillable = ['name', 'basis', 'is_default', 'is_active', 'notes'];
 
     protected function casts(): array

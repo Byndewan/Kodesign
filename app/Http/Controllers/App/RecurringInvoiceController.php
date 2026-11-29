@@ -107,8 +107,8 @@ class RecurringInvoiceController extends Controller
     protected function validated(Request $request, bool $creating): array
     {
         $data = $this->validateDocument($request, [
-            'client_id' => [$creating ? 'required' : 'nullable', Rule::exists('clients', 'id')],
-            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')],
+            'client_id' => [$creating ? 'required' : 'nullable', Rule::exists('clients', 'id')->whereNull('deleted_at')],
+            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
             'every_months' => ['required', Rule::in(array_keys(RecurringInvoice::INTERVALS))],
             'next_issue_date' => ['required', 'date', $creating ? 'after_or_equal:today' : 'date'],
             'end_date' => ['nullable', 'date', 'after_or_equal:next_issue_date'],

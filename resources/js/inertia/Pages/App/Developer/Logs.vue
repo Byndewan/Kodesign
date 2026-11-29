@@ -22,7 +22,7 @@ const levelTone = (level) => (['emergency', 'alert', 'critical', 'error'].includ
 
 <template>
     <Head title="Log · Mode Developer" />
-    <DeveloperNav title="Log aplikasi" :description="log.file ? `${log.file} · ${bytes(log.size)} · menampilkan entri terbaru` : 'File log belum ada.'" :period="period" />
+    <DeveloperNav title="Log aplikasi" :description="log.file ? `${log.files > 1 ? log.files + ' file harian' : log.file} · ${bytes(log.size)} · disimpan 30 hari, entri terbaru di atas` : 'Tidak ada file log di periode ini.'" :period="period" />
 
     <form class="mt-5 flex flex-wrap gap-2" @submit.prevent="apply">
         <select v-model="form.level" class="admin-input h-9 w-auto py-0 text-sm" @change="apply">

@@ -19,10 +19,10 @@ class ReviewController extends Controller
     public function index(Request $request): Response
     {
         $status = (string) $request->query('status', 'all');
-        $submitted = Review::query()->whereNotNull('rating');
+        $submitted = Review::query()->whereHas('project')->whereNotNull('rating');
 
         return Inertia::render('App/Reviews/Index', [
-            'reviews' => Review::query()->with(['project', 'client', 'testimonial'])
+            'reviews' => Review::query()->whereHas('project')->with(['project', 'client', 'testimonial'])
                 ->when(in_array($status, ['requested', 'submitted', 'published', 'hidden'], true), fn ($q) => $q->where('status', $status))
                 ->latest('updated_at')->paginate(30)->withQueryString()
                 ->through(fn (Review $r) => [
@@ -44,8 +44,8 @@ class ReviewController extends Controller
             'stats' => [
                 'average' => round((float) (clone $submitted)->avg('rating'), 1),
                 'count' => (clone $submitted)->count(),
-                'waiting' => Review::query()->where('status', 'requested')->count(),
-                'published' => Review::query()->where('status', 'published')->count(),
+                'waiting' => Review::query()->whereHas('project')->where('status', 'requested')->count(),
+                'published' => Review::query()->whereHas('project')->where('status', 'published')->count(),
             ],
         ]);
     }

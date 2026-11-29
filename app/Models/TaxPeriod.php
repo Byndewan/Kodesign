@@ -9,6 +9,8 @@ use Illuminate\Support\Carbon;
 /** PPh Final per masa (bulan): omzet, pajak terutang, yang dipotong klien, dan setoran. */
 class TaxPeriod extends Model
 {
+    use Concerns\Audited;
+
     protected $fillable = [
         'tax', 'year', 'month', 'turnover', 'taxable_turnover', 'tax_amount', 'withheld_amount',
         'accrued_at', 'paid_at', 'paid_amount', 'paid_from_account_id', 'reference',

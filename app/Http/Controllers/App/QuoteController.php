@@ -97,9 +97,9 @@ class QuoteController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateDocument($request, $this->quoteRules() + [
-            'lead_id' => ['nullable', Rule::exists('leads', 'id')],
-            'client_id' => ['nullable', Rule::exists('clients', 'id')],
-            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')],
+            'lead_id' => ['nullable', Rule::exists('leads', 'id')->whereNull('deleted_at')],
+            'client_id' => ['nullable', Rule::exists('clients', 'id')->whereNull('deleted_at')],
+            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
         ]);
 
         $quote = $this->billing->createQuote(

@@ -32,7 +32,6 @@ use App\Support\Slug;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -76,7 +75,7 @@ class ProjectController extends Controller
     public function store(Request $request, LeadService $leads): RedirectResponse
     {
         $data = $request->validate([
-            'client_id' => ['nullable', Rule::exists('clients', 'id')],
+            'client_id' => ['nullable', Rule::exists('clients', 'id')->whereNull('deleted_at')],
             'client.name' => ['required_without:client_id', 'nullable', 'string', 'max:150'],
             'client.email' => ['required_without:client_id', 'nullable', 'email', 'max:255', Rule::unique('clients', 'email')],
             'client.company' => ['nullable', 'string', 'max:150'],
@@ -184,14 +183,10 @@ class ProjectController extends Controller
             return back()->with('error', 'Project ini sudah punya invoice terbit. Ubah statusnya menjadi "Dibatalkan" saja.');
         }
 
-        DB::transaction(function () use ($project) {
-            Invoice::query()->where('client_project_id', $project->id)->where('status', 'draft')->delete();
-            $project->lead()->update(['client_project_id' => null]);
-            Storage::disk(ProjectFile::DISK)->deleteDirectory('projects/'.$project->code);
-            $project->delete();
-        });
+        // Masuk tempat sampah; invoice draf, file, dan tautan lead baru dibersihkan saat dihapus permanen.
+        $project->delete();
 
-        return redirect()->route('app.projects.index')->with('status', "Project {$project->code} dihapus.");
+        return redirect()->route('app.projects.index')->with('status', "Project {$project->code} dipindah ke tempat sampah (bisa dipulihkan founder selama 30 hari).");
     }
 
     public function postUpdate(Request $request, ClientProject $project): RedirectResponse
@@ -262,7 +257,10 @@ class ProjectController extends Controller
 
     protected function messages(): array
     {
-        return ['trello_url.regex' => 'Link harus berupa link Trello (https://trello.com/…).'];
+        return [
+            'trello_url.regex' => 'Link harus berupa link Trello (https://trello.com/…).',
+            'client.email.unique' => 'Email ini sudah dipakai klien lain (cek juga Tempat sampah — klien yang dihapus bisa dipulihkan founder).',
+        ];
     }
 
     protected function projectData(array $data): array

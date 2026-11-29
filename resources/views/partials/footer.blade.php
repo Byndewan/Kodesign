@@ -4,6 +4,9 @@
     $contact = $settings->resolved('contact');
     $socials = $settings->socialLinks();
     $footer = $settings->resolved('footer');
+    // Halaman legal (Kebijakan Privasi & Syarat Layanan) — hanya yang ada & dipublikasikan.
+    // Footer sudah di-cache per versi konten, jadi query ini jarang dijalankan.
+    $legal = \App\Models\Page::query()->published()->whereIn('slug', ['privacy-policy', 'terms-of-service'])->pluck('slug')->all();
 @endphp
 <footer class="border-t border-border bg-surface">
     <div class="container-x max-w-7xl py-14 md:py-20">
@@ -54,7 +57,19 @@
         </div>
 
         <div class="mt-14 flex flex-col-reverse gap-4 border-t border-border pt-8 sm:flex-row sm:items-center sm:justify-between">
-            <p class="text-sm text-fg-subtle">{{ $settings->copyright() }}</p>
+            <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
+                <p class="text-sm text-fg-subtle">{{ $settings->copyright() }}</p>
+                @if ($legal)
+                    <nav class="flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Legal">
+                        @if (in_array('privacy-policy', $legal, true))
+                            <a href="{{ route('page', ['locale' => app()->getLocale(), 'slug' => 'privacy-policy']) }}" class="text-fg-subtle transition hover:text-fg">{{ __('site.footer.privacy') }}</a>
+                        @endif
+                        @if (in_array('terms-of-service', $legal, true))
+                            <a href="{{ route('page', ['locale' => app()->getLocale(), 'slug' => 'terms-of-service']) }}" class="text-fg-subtle transition hover:text-fg">{{ __('site.footer.terms') }}</a>
+                        @endif
+                    </nav>
+                @endif
+            </div>
             <div class="flex items-center gap-2">
                 <x-lang-switch />
                 <a href="#main" class="btn-icon" aria-label="{{ __('site.back_to_top') }}">

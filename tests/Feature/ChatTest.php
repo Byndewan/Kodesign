@@ -385,9 +385,12 @@ class ChatTest extends TestCase
         // Hash stabil antar request (tanpa perubahan konten). Section kontak berisi token CSRF
         // per sesi, jadi yang dibandingkan header, footer, dan section tanpa form.
         $hashes = function (string $html): array {
-            preg_match_all('/data-live="(header|footer|section-1|section-2)" data-hash="([^"]+)"/', $html, $m);
+            preg_match_all('/data-live="(header|footer|section-\d+)" data-hash="([^"]+)"/', $html, $m);
+            $all = array_combine($m[1], $m[2]);
+            // Dua section pertama (hero & about; section kontak ada di paling bawah).
+            $sections = array_slice(array_filter($all, fn ($key) => str_starts_with($key, 'section-'), ARRAY_FILTER_USE_KEY), 0, 2, true);
 
-            return array_combine($m[1], $m[2]);
+            return array_intersect_key($all, array_flip(['header', 'footer'])) + $sections;
         };
         $this->assertCount(4, $hashes($html));
         $this->assertSame($hashes($html), $hashes($this->get('/id')->getContent()));

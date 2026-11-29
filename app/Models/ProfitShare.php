@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /** Porsi satu orang dalam satu pembagian (atau porsi yang ditahan di perusahaan). */
 class ProfitShare extends Model
 {
+    use Concerns\Audited;
+
     protected $fillable = [
         'profit_distribution_id', 'user_id', 'label', 'percent', 'amount', 'retained',
         'paid_at', 'paid_from_account_id', 'reference',

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Client;
 use App\Models\ClientProject;
 use App\Models\Invoice;
+use App\Models\RecurringInvoice;
 use App\Services\Business\LeadService;
 use App\Support\Present;
 use App\Support\PresentBilling;
@@ -90,16 +91,21 @@ class ClientController extends Controller
 
     public function destroy(Client $client): RedirectResponse
     {
-        if ($client->projects()->exists()) {
-            return back()->with('error', 'Klien masih punya project. Hapus project-nya dulu.');
+        // Project di tempat sampah juga dihitung: project tidak boleh kehilangan kliennya.
+        if ($client->projects()->withTrashed()->exists()) {
+            return back()->with('error', 'Klien masih punya project (termasuk yang ada di tempat sampah). Hapus project-nya dulu.');
         }
 
         if (Invoice::query()->where('client_id', $client->id)->exists()) {
             return back()->with('error', 'Klien ini punya riwayat invoice, jadi tidak bisa dihapus.');
         }
 
+        if (RecurringInvoice::query()->where('client_id', $client->id)->exists()) {
+            return back()->with('error', 'Klien ini punya jadwal invoice berulang. Hapus jadwalnya dulu.');
+        }
+
         $client->delete();
 
-        return redirect()->route('app.clients.index')->with('status', 'Klien dihapus.');
+        return redirect()->route('app.clients.index')->with('status', 'Klien dipindah ke tempat sampah (bisa dipulihkan founder selama 30 hari).');
     }
 }

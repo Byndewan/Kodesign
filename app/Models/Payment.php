@@ -12,6 +12,8 @@ use Illuminate\Support\Facades\URL;
 /** Pembayaran manual atas invoice (bukti transfer diunggah klien atau dicatat tim). */
 class Payment extends Model
 {
+    use Concerns\Audited;
+
     /** Bukti transfer disimpan privat (storage/app/private). */
     public const DISK = 'local';
 

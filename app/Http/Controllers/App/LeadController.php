@@ -149,7 +149,7 @@ class LeadController extends Controller
     {
         $lead->delete();
 
-        return redirect()->route('app.leads.index')->with('status', 'Lead dihapus.');
+        return redirect()->route('app.leads.index')->with('status', 'Lead dipindah ke tempat sampah (bisa dipulihkan founder selama 30 hari).');
     }
 
     /** Dari halaman Live Chat (CMS): jadikan percakapan sebagai lead. */

@@ -155,7 +155,7 @@ class ProfitSharingController extends Controller
     {
         return $request->validate([
             'basis' => ['required', Rule::in(['project', 'monthly'])],
-            'client_project_id' => ['required_if:basis,project', 'nullable', Rule::exists('client_projects', 'id')],
+            'client_project_id' => ['required_if:basis,project', 'nullable', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
             'year' => ['required_if:basis,monthly', 'nullable', 'integer', 'min:2020', 'max:'.now()->year],
             'month' => ['required_if:basis,monthly', 'nullable', 'integer', 'between:1,12'],
         ], [], ['client_project_id' => 'project', 'year' => 'tahun', 'month' => 'bulan']);

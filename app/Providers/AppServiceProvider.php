@@ -29,10 +29,13 @@ use App\Sections\SectionRegistry;
 use App\Services\Accounting\Ledger;
 use App\Services\ImageService;
 use App\Services\Settings;
+use App\Support\Audit\Audit;
 use App\Support\AuthSessions;
 use App\Support\ContentCache;
 use App\Support\Errors\ErrorReporter;
 use App\Support\Locales;
+use Illuminate\Auth\Events\Failed;
+use Illuminate\Auth\Events\Lockout;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Database\Eloquent\Model;
@@ -47,6 +50,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Support\Str;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -63,6 +67,9 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Model::preventLazyLoading(! $this->app->isProduction());
+
+        // `php artisan optimize` saat deploy juga menyegarkan cache HTML situs (template baru langsung tampil).
+        $this->optimizes(optimize: 'codevas:refresh-content', clear: 'codevas:refresh-content', key: 'codevas-content');
 
         // Nama tipe polimorfik yang stabil di database (bukan nama class).
         Relation::enforceMorphMap([
@@ -92,6 +99,23 @@ class AppServiceProvider extends ServiceProvider
 
         // Setiap login (termasuk lewat "Ingat saya") mengikat sesi ke password saat ini.
         Event::listen(Login::class, fn (Login $e) => AuthSessions::remember(request(), $e->guard, $e->user));
+
+        // Audit log: login tim berhasil / gagal / diblokir.
+        Event::listen(Login::class, function (Login $e) {
+            if ($e->guard === 'web') {
+                Audit::record('auth.login', 'security', $e->user, $e->user->name.' <'.$e->user->email.'>', null, ['remember' => $e->remember]);
+            }
+        });
+        Event::listen(Failed::class, function (Failed $e) {
+            if ($e->guard === 'web') {
+                Audit::record('auth.failed', 'security', $e->user, null, null, ['email' => Str::limit((string) ($e->credentials['email'] ?? ''), 150), 'account_exists' => $e->user !== null]);
+            }
+        });
+        Event::listen(Lockout::class, function (Lockout $e) {
+            if ($e->request->is('admin/*')) {
+                Audit::record('auth.lockout', 'security', null, null, null, ['email' => Str::limit((string) $e->request->input('email'), 150)]);
+            }
+        });
 
         // Pembukuan otomatis: setiap kejadian tagihan langsung dijurnal (idempoten).
         Event::listen(InvoiceIssued::class, fn (InvoiceIssued $e) => app(Ledger::class)->syncInvoice($e->invoice));

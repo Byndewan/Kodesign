@@ -10,6 +10,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** Akun buku besar (bagan akun). Akun ber-system_key dipakai jurnal otomatis & tidak bisa dihapus. */
 class Account extends Model
 {
+    use Concerns\Audited;
+
     protected $fillable = ['code', 'name', 'type', 'system_key', 'is_cash', 'taxable_turnover', 'is_active', 'description'];
 
     protected function casts(): array

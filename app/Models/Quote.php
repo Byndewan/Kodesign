@@ -12,6 +12,7 @@ use Illuminate\Support\Str;
 /** Penawaran harga — bisa untuk lead (belum jadi klien) maupun klien yang sudah ada. */
 class Quote extends Model
 {
+    use Concerns\Audited;
     use HasLineItems;
 
     protected $fillable = [

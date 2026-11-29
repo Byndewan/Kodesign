@@ -87,8 +87,8 @@ class InvoiceController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validateDocument($request, [
-            'client_id' => ['required', Rule::exists('clients', 'id')],
-            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')],
+            'client_id' => ['required', Rule::exists('clients', 'id')->whereNull('deleted_at')],
+            'client_project_id' => ['nullable', Rule::exists('client_projects', 'id')->whereNull('deleted_at')],
             'due_date' => ['required', 'date', 'after_or_equal:issue_date'],
         ]);
 

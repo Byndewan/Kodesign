@@ -8,9 +8,13 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Lead extends Model
 {
+    use Concerns\Audited;
+    use SoftDeletes;
+
     protected $fillable = [
         'name', 'email', 'phone', 'company', 'source', 'stage', 'service', 'estimated_value', 'notes',
         'owner_id', 'chat_conversation_id', 'contact_message_id', 'client_id', 'client_project_id',
